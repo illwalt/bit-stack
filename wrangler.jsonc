@@ -4,6 +4,8 @@
   "name": "bit-stack",
   "compatibility_date": "2026-12-01",
   "workers_dev": false,
+  // Needed by `wrangler preview`, which Cloudflare's GitHub builds run for pull requests
+  "previews": {},
   "assets": {
     "directory": "./public",
     "html_handling": "auto-trailing-slash",
