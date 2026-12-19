@@ -416,6 +416,8 @@
   .strip .bit.unknown { border-style: dashed; }
   .no-guides .strip-labels { display: none; }
   .card.disabled .seg { opacity: .4; pointer-events: none; }
+  .fc-ask { max-width: 340px; font: 400 15px/1.4 var(--sans); color: var(--text); }
+  .fc-ask small { display: block; margin-top: 4px; color: var(--muted); font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 </style>
 </head>
 <body>
@@ -577,6 +579,7 @@
         <div class="fc" id="fc">
           <div class="fc-kind" id="fcKind"></div>
           <div class="strip" id="fcStrip" aria-hidden="true"></div>
+          <div class="fc-ask" id="fcAsk" hidden></div>
           <div class="fc-q" id="fcQ" aria-live="polite"></div>
           <div class="fc-note" id="fcNote"></div>
         </div>
@@ -663,7 +666,7 @@
   // Bit Sums: how many place values go on one card, and how often a card hides one of them.
   const SUM_SIZES = { rookie: [2], pro: [2, 3], classic: [2, 3, 4, 5] };
   const SUM_KINDS = ['add', 'gap', 'take', 'fit']; // the ways one sum can be asked
-  const KIND_LABEL = { add: 'Add them up', gap: 'Fill the gap', take: 'Take it away', fit: 'Biggest place value that fits in', minus: 'Start from 255' };
+  const KIND_LABEL = { add: 'Add them up', gap: 'Fill the gap', take: 'Take it away', fit: 'Biggest that fits', minus: 'Start from 255' };
   const QUICK_MS = 3000;  // a right answer counts as quick within this, plus 1 s for each number past two
   const keySet = () => segValue('sumSet') === 'key';
   const RETRY_GAP = 4;    // a missed sum comes back this many cards later
@@ -1377,6 +1380,17 @@
     if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
     $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + KIND_LABEL[c.kind];
     renderStrip(false);
+    const ask = $('fcAsk'); // the fit card spells its question out in words
+    ask.hidden = c.kind !== 'fit';
+    ask.textContent = '';
+    if (c.kind === 'fit') {
+      ask.append(`What is the biggest place value that fits in ${f.total}?`);
+      if (!settings.sumBits || !settings.guides) { // the row of bits already lists them when it is showing
+        const small = document.createElement('small');
+        small.textContent = PLACES.join('  ');
+        ask.appendChild(small);
+      }
+    }
     const note = $('fcNote');
     note.classList.toggle('good', !!state.noteNext);
     note.textContent = state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
