@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0f172a">
+<meta name="color-scheme" content="dark">
 <title>Bit Stack</title>
 <meta name="claude:search" content="An arcade binary-conversion game where rows of 8 bits stack up from the bottom of a dark board. Players type the decimal value of binary rows or flip bits to match a target number before the stack fills. Settings toggle the 128-to-1 place-value guides, set how often new rows arrive, choose a Gentle or Classic difficulty, and practise mixed rows or one conversion direction only. Similar to binary number trainer and stacking puzzle games.">
 <style>
@@ -22,9 +24,17 @@
     --gap: 6px;
   }
   * { box-sizing: border-box; }
+  html {
+    -webkit-text-size-adjust: 100%; text-size-adjust: 100%;
+    overscroll-behavior-y: contain; /* no pull-to-refresh mid-game on Android */
+  }
   body {
     margin: 0;
     min-height: 100vh;
+    min-height: 100dvh;
+    overscroll-behavior-y: contain;
+    touch-action: manipulation; /* no double-tap zoom when tapping bits quickly */
+    -webkit-tap-highlight-color: transparent;
     background: radial-gradient(1200px 600px at 50% -10%, #1e3a4a 0%, var(--bg) 60%);
     color: var(--text);
     font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
@@ -87,11 +97,12 @@
     border-radius: 8px; border: 1px solid var(--line);
     background: var(--panel); color: var(--muted);
     font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    user-select: none;
+    -webkit-user-select: none; user-select: none;
+    -webkit-touch-callout: none;
   }
   .bit.on { background: var(--teal-dim); color: var(--teal); border-color: var(--teal); }
   button.bit { cursor: pointer; padding: 0; }
-  button.bit:hover { border-color: var(--amber); }
+  @media (hover: hover) { button.bit:hover { border-color: var(--amber); } }
   button.bit:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
   .row.b2d .bit { cursor: default; }
 
@@ -115,7 +126,7 @@
 
   .overlay {
     position: absolute; inset: 0; border-radius: 14px;
-    background: rgba(15,23,42,.86); backdrop-filter: blur(6px);
+    background: rgba(15,23,42,.86); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px);
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
     text-align: center; padding: 24px; z-index: 5;
   }
@@ -139,10 +150,12 @@
     flex: 1 1 auto; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
     padding: 9px 12px; border-radius: 9px; font: 600 14px system-ui, sans-serif; cursor: pointer;
   }
-  .btn:hover:not(:disabled) { border-color: var(--teal); }
   .btn:disabled { opacity: .4; cursor: not-allowed; }
   .btn.primary { background: var(--teal); color: #042f2e; border-color: var(--teal); }
-  .btn.primary:hover { filter: brightness(1.08); }
+  @media (hover: hover) {
+    .btn:hover:not(:disabled) { border-color: var(--teal); }
+    .btn.primary:hover { filter: brightness(1.08); }
+  }
 
   .setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
   .setting:first-of-type { border-top: 0; padding-top: 0; }
@@ -176,6 +189,49 @@
     .bit, .ans { font-size: 15px; }
     .guide span { font-size: 11px; }
   }
+
+  /* ---------- touch screens (phones and tablets) ---------- */
+  .keypad, .hdr-pause, .rotate, .touch-only { display: none; }
+  .svh-probe { position: fixed; top: 0; left: 0; width: 0; height: 100vh; height: 100svh; visibility: hidden; pointer-events: none; }
+  .ans.entry { cursor: pointer; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .ans.entry.empty { color: #475569; }
+  .row.active .ans.entry { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(45,212,191,.25); }
+
+  .touch .touch-only { display: revert; }
+  .touch .kb-only { display: none; }
+  .touch { --gap: 4px; }
+  .touch body { padding: 8px 8px 32px; }
+  .touch .btn, .touch .key { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+  .touch header { align-items: center; margin-bottom: 6px; }
+  .touch h1 { font-size: 20px; }
+  .touch .tagline { display: none; }
+  .touch .hdr-pause { display: block; flex: none; min-height: 36px; padding: 6px 16px; }
+  .touch .stats { gap: 6px; margin-bottom: 6px; }
+  .touch .stat { padding: 3px 8px; }
+  .touch .stat .k { font-size: 10px; line-height: 1.2; letter-spacing: .04em; }
+  .touch .stat .v { font-size: 16px; line-height: 1.2; }
+  .touch .board-wrap { padding: 6px; }
+  .touch .grid { grid-template-columns: repeat(8, 1fr) 1.5fr; }
+  .touch .guide { padding: 2px 0; }
+  .touch #guideBottom { display: none; }
+  .touch .timer { margin-top: 4px; }
+  .touch button.bit { position: relative; }
+  .touch button.bit::after { content: ""; position: absolute; inset: -2px; } /* taps in the gaps still count */
+  .touch .keypad { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; margin-top: 8px; }
+  .key {
+    min-height: 42px; padding: 0; border-radius: 9px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel); color: var(--text);
+    font: 700 19px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .key:active:not(:disabled) { background: var(--teal-dim); border-color: var(--teal); }
+  .key:disabled { opacity: .4; }
+  .key.fn { font: 600 13px system-ui, sans-serif; background: var(--panel-2); }
+  .key:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .rotate {
+    position: fixed; inset: 0; z-index: 50; background: var(--bg);
+    align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 18px;
+  }
+  @media (orientation: landscape) and (max-height: 480px) { .touch .rotate { display: flex; } }
 </style>
 </head>
 <body>
@@ -184,6 +240,7 @@
     <header>
       <h1>Bit<span>Stack</span></h1>
       <div class="tagline">Binary ⇄ decimal under pressure</div>
+      <button type="button" class="btn hdr-pause" id="hdrPause" disabled>Pause</button>
     </header>
 
     <div class="stats">
@@ -209,8 +266,11 @@
         <h2 id="ovTitle">Bit Stack</h2>
         <p id="ovText">Solve each row before the stack reaches the top. Type the decimal value of a binary row, or flip bits to match the amber number.</p>
         <button class="btn primary" id="ovBtn" style="flex:none;padding:10px 26px">Start</button>
+        <button class="btn" id="ovBtn2" style="flex:none;padding:10px 26px" hidden>Restart</button>
       </div>
     </div>
+
+    <div class="keypad" id="keypad" role="group" aria-label="Number pad"></div>
   </main>
 
   <aside class="side">
@@ -241,7 +301,7 @@
         </div>
       </div>
       <div class="setting">
-        <label for="chkGuides">Show place values<small>128 … 1 above &amp; below the board <kbd>H</kbd></small></label>
+        <label for="chkGuides">Show place values<small>128 … 1 above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
         <input type="checkbox" class="switch" id="chkGuides">
       </div>
       <div class="setting speed" id="speedRow">
@@ -254,7 +314,7 @@
         <input type="checkbox" class="switch" id="chkAccel">
       </div>
       <div class="setting">
-        <label for="chkManual">Manual mode<small>Rows only arrive on <kbd>Space</kbd> / Next row</small></label>
+        <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
         <input type="checkbox" class="switch" id="chkManual">
       </div>
     </div>
@@ -262,16 +322,20 @@
     <div class="card help">
       <h3>How to play</h3>
       <ul>
-        <li><b>Grey bits, empty box:</b> type the decimal value. The row clears when it's right.</li>
-        <li><b>Amber number:</b> click bits to turn them on until they add up to it.</li>
+        <li><b>Grey bits, empty box:</b> <span class="kb-only">type the decimal value.</span><span class="touch-only">tap the row, then enter the decimal value on the number pad.</span> The row clears when it's right.</li>
+        <li><b>Amber number:</b> <span class="kb-only">click</span><span class="touch-only">tap</span> bits to turn them on until they add up to it.</li>
         <li>Every 8 rows cleared you level up. <b>Gentle</b> starts with small numbers that grow to 255 by level 5 and adds more bit rows as you go; <b>Classic</b> uses 1–255 and a 50/50 mix from the first row.</li>
         <li><b>Row types</b> lets you practise one direction only: Bin → Dec (type numbers) or Dec → Bin (flip bits).</li>
         <li>Empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
-        <li><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
+        <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
+        <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> is at the top.</li>
       </ul>
     </div>
   </aside>
 </div>
+
+<div class="rotate" role="alert">Turn your phone upright to play Bit Stack.</div>
+<div class="svh-probe" id="svhProbe" aria-hidden="true"></div>
 
 <script>
 (() => {
@@ -282,6 +346,15 @@
   const SEG_VALID = { difficulty: ['gentle', 'classic'], rowMix: ['mixed', 'b2d', 'd2b'] };
   const segValue = (key) => (SEG_VALID[key].includes(settings[key]) ? settings[key] : DEFAULTS[key]);
   const $ = (id) => document.getElementById(id);
+
+  // ---------- touch mode ----------
+  // On touch screens the system keyboard would cover the board, so answers are
+  // entered on an on-screen number pad and no text input is ever focused.
+  const onMq = (mq, fn) => (mq.addEventListener ? mq.addEventListener('change', fn) : mq.addListener(fn));
+  const coarseMq = window.matchMedia('(pointer: coarse)');
+  const flatMq = window.matchMedia('(orientation: landscape) and (max-height: 480px)');
+  let touchMode = coarseMq.matches;
+  document.documentElement.classList.toggle('touch', touchMode);
 
   // ---------- persistence ----------
   const store = {
@@ -295,7 +368,7 @@
   let best = Number(store.get('bitstack.best')) || 0;
 
   // ---------- state ----------
-  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1 };
+  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0 };
 
   const toBits = (n) => PLACES.map((p) => (n & p ? 1 : 0));
   const fromBits = (bits) => bits.reduce((sum, b, i) => sum + b * PLACES[i], 0);
@@ -336,7 +409,14 @@
 
     const ans = document.createElement('div');
     ans.className = 'ans';
-    if (row.type === 'b2d') {
+    row.input = null;
+    row.entryEl = null;
+    if (row.type === 'b2d' && touchMode) {
+      ans.classList.add('entry');
+      ans.setAttribute('role', 'button');
+      row.entryEl = ans;
+      renderEntry(row);
+    } else if (row.type === 'b2d') {
       const inp = document.createElement('input');
       inp.className = 'ans-input';
       inp.inputMode = 'numeric';
@@ -344,8 +424,10 @@
       inp.maxLength = 3;
       inp.placeholder = '?';
       inp.setAttribute('aria-label', 'decimal value of this row');
+      inp.value = row.entry;
       inp.addEventListener('input', () => {
         inp.value = inp.value.replace(/\D/g, '').slice(0, 3);
+        row.entry = inp.value;
         if (inp.value !== '' && Number(inp.value) === row.value) solve(row);
       });
       inp.addEventListener('keydown', (e) => {
@@ -364,7 +446,66 @@
     el.addEventListener('mousedown', (e) => {
       if (row.input && e.target !== row.input) { e.preventDefault(); row.input.focus(); }
     });
+    el.addEventListener('click', () => { if (row.entryEl) setActive(row); });
+    if (row.id === state.activeId) el.classList.add('active');
     return el;
+  }
+
+  // ---------- number pad (touch mode) ----------
+  function renderEntry(row) {
+    row.entryEl.textContent = row.entry || '?';
+    row.entryEl.classList.toggle('empty', !row.entry);
+    row.entryEl.setAttribute('aria-label', `decimal value of this row: ${row.entry || 'empty'}`);
+  }
+  const activeRow = () => state.rows.find((r) => r.id === state.activeId && r.entryEl);
+  function setActive(row) {
+    state.activeId = row ? row.id : 0;
+    for (const r of state.rows) r.el.classList.toggle('active', r === row);
+  }
+  function pressKey(k) {
+    if (!state.running || state.paused) return;
+    const row = activeRow();
+    if (!row) return;
+    if (k === 'del') row.entry = row.entry.slice(0, -1);
+    else if (row.entry.length < 3) row.entry += k;
+    renderEntry(row);
+    if (row.entry !== '' && Number(row.entry) === row.value) solve(row);
+    else if (row.entry.length === 3) wrong(row);
+  }
+  for (const k of ['1', '2', '3', '4', '5', 'del', '6', '7', '8', '9', '0', 'next']) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key' + (k === 'next' ? ' fn' : '');
+    b.textContent = k === 'del' ? '⌫' : k === 'next' ? '+ Row' : k;
+    if (k === 'del') b.setAttribute('aria-label', 'delete');
+    if (k === 'next') { b.id = 'keyNext'; b.setAttribute('aria-label', 'add the next row now'); b.addEventListener('click', () => spawnRow()); }
+    else b.addEventListener('click', () => pressKey(k));
+    $('keypad').appendChild(b);
+  }
+
+  // Shrink the rows so header, board and number pad all fit on one screen.
+  function fitBoard() {
+    const root = document.documentElement;
+    if (!touchMode) { root.style.removeProperty('--row-h'); return; }
+    const avail = $('svhProbe').offsetHeight || window.innerHeight;
+    const gap = parseFloat(getComputedStyle(root).getPropertyValue('--gap')) || 4;
+    const chrome = document.querySelector('.game').offsetHeight - $('board').offsetHeight
+      + parseFloat(getComputedStyle(document.body).paddingTop) + 8;
+    const h = Math.floor((avail - chrome - gap * (MAX_ROWS - 1)) / MAX_ROWS);
+    root.style.setProperty('--row-h', Math.max(24, Math.min(44, h)) + 'px');
+  }
+
+  function applyMode() {
+    touchMode = coarseMq.matches;
+    document.documentElement.classList.toggle('touch', touchMode);
+    for (const row of state.rows) {
+      const old = row.el;
+      row.el = buildRowEl(row);
+      row.el.style.animation = 'none';
+      old.replaceWith(row.el);
+    }
+    fitBoard();
+    if (state.running && !state.paused) focusNext();
   }
 
   function spawnRow() {
@@ -376,7 +517,7 @@
     const d2bChance = classic() ? 0.5 : Math.min(0.3 + 0.05 * (lvl - 1), 0.6);
     const mix = segValue('rowMix');
     const type = mix !== 'mixed' ? mix : Math.random() < d2bChance ? 'd2b' : 'b2d';
-    const row = { id: state.nextId++, type, value, bits: type === 'b2d' ? toBits(value) : Array(8).fill(0) };
+    const row = { id: state.nextId++, type, value, entry: '', bits: type === 'b2d' ? toBits(value) : Array(8).fill(0) };
     row.el = buildRowEl(row);
     $('board').prepend(row.el); // new rows enter at the bottom and push the stack up
     state.rows.push(row);
@@ -423,10 +564,15 @@
     row.el.classList.remove('shake');
     void row.el.offsetWidth;
     row.el.classList.add('shake');
-    row.input.select();
+    if (row.input) row.input.select();
+    else { row.entry = ''; renderEntry(row); }
   }
 
   function focusNext() {
+    if (touchMode) {
+      setActive(activeRow() || state.rows.find((r) => r.entryEl) || null); // keep the current pick, else oldest
+      return;
+    }
     const a = document.activeElement;
     if (a && a.classList.contains('ans-input') && !a.disabled) return;
     const target = state.rows.find((r) => r.type === 'b2d'); // oldest first
@@ -449,7 +595,7 @@
     let pct = 0, text;
     if (!state.running) text = 'Not running';
     else if (state.paused) text = 'Paused';
-    else if (settings.manual) text = 'Manual: press Space or Next row';
+    else if (settings.manual) text = touchMode ? 'Manual: tap + Row' : 'Manual: press Space or Next row';
     else {
       const iv = interval();
       pct = Math.min(100, (state.elapsed / iv) * 100);
@@ -468,21 +614,26 @@
   }
 
   // ---------- flow ----------
-  function showOverlay(title, text, btn) {
+  function showOverlay(title, text, btn, withRestart = false) {
     $('ovTitle').textContent = title;
     $('ovText').textContent = text;
     $('ovBtn').textContent = btn;
+    $('ovBtn2').hidden = !withRestart;
     $('overlay').hidden = false;
+  }
+
+  function syncControls() {
+    const label = state.paused ? 'Resume' : 'Pause';
+    for (const id of ['btnPause', 'hdrPause']) { $(id).disabled = !state.running; $(id).textContent = label; }
+    for (const id of ['btnNext', 'keyNext']) $(id).disabled = !state.running || state.paused;
   }
 
   function startGame() {
     $('board').innerHTML = '';
-    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false });
+    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0 });
     $('overlay').hidden = true;
     $('btnStart').textContent = 'Restart';
-    $('btnPause').disabled = false;
-    $('btnPause').textContent = 'Pause';
-    $('btnNext').disabled = false;
+    syncControls();
     spawnRow();
     updateHud();
   }
@@ -490,11 +641,10 @@
   function togglePause() {
     if (!state.running) return;
     state.paused = !state.paused;
-    $('btnPause').textContent = state.paused ? 'Resume' : 'Pause';
-    $('btnNext').disabled = state.paused;
+    syncControls();
     if (state.paused) {
       document.activeElement && document.activeElement.blur();
-      showOverlay('Paused', 'Press P or Resume to continue.', 'Resume');
+      showOverlay('Paused', touchMode ? 'Tap Resume to continue.' : 'Press P or Resume to continue.', 'Resume', true);
     } else {
       $('overlay').hidden = true;
       focusNext();
@@ -505,9 +655,7 @@
     state.running = false;
     state.paused = false;
     document.activeElement && document.activeElement.blur();
-    $('btnPause').disabled = true;
-    $('btnNext').disabled = true;
-    $('btnPause').textContent = 'Pause';
+    syncControls();
     updateHud();
     const isBest = state.score > 0 && state.score >= best;
     showOverlay('Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} rows cleared${isBest ? ' · New best!' : ''}`, 'Play again');
@@ -553,12 +701,27 @@
   $('btnStart').addEventListener('click', startGame);
   $('btnPause').addEventListener('click', togglePause);
   $('btnNext').addEventListener('click', spawnRow);
+  $('hdrPause').addEventListener('click', togglePause);
   $('ovBtn').addEventListener('click', () => (state.running && state.paused ? togglePause() : startGame()));
+  $('ovBtn2').addEventListener('click', startGame);
+
+  onMq(coarseMq, applyMode);
+  onMq(flatMq, () => {
+    if (touchMode && flatMq.matches && state.running && !state.paused) togglePause(); // "turn your phone" notice is showing
+    fitBoard();
+  });
+  window.addEventListener('resize', fitBoard);
+  window.addEventListener('orientationchange', fitBoard);
 
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     const k = e.key;
-    if (k === 'h' || k === 'H') {
+    if (touchMode && (/^[0-9]$/.test(k) || k === 'Backspace')) { // hardware keyboard on a tablet
+      const t = e.target;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
+      e.preventDefault();
+      pressKey(k === 'Backspace' ? 'del' : k);
+    } else if (k === 'h' || k === 'H') {
       e.preventDefault();
       settings.guides = !settings.guides;
       applyGuides();
@@ -572,8 +735,10 @@
     }
   });
 
+  syncControls();
   updateHud();
   renderTimer();
+  fitBoard();
 })();
 </script>
 </body>
