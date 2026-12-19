@@ -414,6 +414,14 @@
   .strip-labels span.on { color: var(--accent); }
   .strip .bit { height: 30px; font-size: 15px; }
   .strip .bit.unknown { border-style: dashed; }
+  /* boxes you can tap to answer */
+  .strip.tap .bit { height: 36px; }
+  .touch .strip.tap .bit { height: 42px; }
+  .strip button.bit { color: var(--text); font-family: var(--mono); }
+  .strip button.bit.unknown { color: var(--faint); }
+  .strip button.bit.on { color: var(--accent); }
+  .strip button.bit:active { background: var(--accent-dim); border-color: var(--accent); }
+  .strip .bit.bad { border-color: var(--red); border-style: solid; color: var(--red); }
   .no-guides .strip-labels { display: none; }
   .card.disabled .seg { opacity: .4; pointer-events: none; }
   .fc-ask { max-width: 340px; font: 400 15px/1.4 var(--sans); color: var(--text); }
@@ -509,6 +517,10 @@
         <div class="setting" id="bitsRow">
           <label for="chkBits">Show the bits<small>A row of 8 bits on every card, so each sum is tied to its positions</small></label>
           <input type="checkbox" class="switch" id="chkBits">
+        </div>
+        <div class="setting" id="tapRow">
+          <label for="chkTap">Tap the bits to answer<small>On fill-the-gap, biggest-that-fits and take-away cards. Typing still works.</small></label>
+          <input type="checkbox" class="switch" id="chkTap">
         </div>
         <div class="setting" id="guidesRow">
           <label for="chkGuides">Show place values<small>The 128 … 1 labels (16 and 1 for hex) above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
@@ -629,7 +641,7 @@
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
         <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
-<li><b>Bit Sums:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one number. The row of bits on each card shows where every number sits; a dashed ? is a bit you have not worked out yet.</li>
+<li><b>Bit Sums:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one number. The row of bits on each card shows where every number sits; a dashed ? is a bit you have not worked out yet. On fill-the-gap, biggest-that-fits and take-away cards you can <span class="kb-only">click</span><span class="touch-only">tap</span> the boxes instead of typing: one box for the missing number or the biggest that fits, or the boxes that add up to what is left. Add-up and 255-minus cards are typed, so the sum stays yours to do.</li>
         <li>Bit Sums levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
         <li>Bit Sums tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number. <b>Your progress</b> on the menu lists the ones you miss or are slow on, and those are dealt first next time.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
@@ -648,7 +660,7 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
@@ -706,6 +718,7 @@
   settings.sumKinds = DEFAULTS.sumKinds.filter((k) => settings.sumKinds.includes(k));
   if (!settings.sumKinds.length) settings.sumKinds = DEFAULTS.sumKinds.slice();
   settings.sumBits = settings.sumBits !== false;
+  settings.sumTap = settings.sumTap !== false;
   if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
@@ -1330,6 +1343,8 @@
     state.entry = '';
     state.reveal = false;
     state.cardMs = 0;
+    state.taps = new Set();
+    state.wrongTap = -1;
     sumToken++;
     renderCard(true);
     sumsHud();
@@ -1344,6 +1359,10 @@
   }
   // The row of 8 bits. Lit cells are the place values in the sum; a dashed ?
   // is a bit that has not been worked out yet at this step of the conversion.
+  // On gap, fit and take cards the boxes can be tapped to answer (settings.sumTap):
+  // there the answer is a position, so tapping still tests you. Add-up and
+  // 255-minus cards are typing only, because tapping would do the sum for you.
+  const tapOn = (c) => settings.sumTap && settings.sumBits && (c.kind === 'gap' || c.kind === 'fit' || c.kind === 'take');
   function renderStrip(solved) {
     const el = $('fcStrip');
     el.hidden = !settings.sumBits;
@@ -1351,11 +1370,17 @@
     const c = state.card;
     if (!settings.sumBits || !c) return;
     const f = c.fact;
+    const tap = !solved && tapOn(c);
     let bits = toBits(f.total);
     const top = f.terms ? PLACES.indexOf(f.terms[0]) : -1;
+    const gapAt = c.kind === 'gap' ? PLACES.indexOf(f.terms[c.blank]) : -1;
     if (c.kind === 'fit') bits = bits.map((b, i) => (solved && i <= top ? b : '?'));
-    else if (c.kind === 'take' && !solved) bits = bits.map((b, i) => (i <= top ? b : '?'));
-    const hide = c.kind === 'gap' && !solved ? PLACES.indexOf(f.terms[c.blank]) : -1; // its label is the question
+    else if (c.kind === 'take' && !solved) bits = bits.map((b, i) => (i <= top ? b : tap && state.taps.has(i) ? 1 : '?'));
+    else if (tap && c.kind === 'gap') bits[gapAt] = 0; // the missing box looks like any other until you find it
+    const hide = c.kind === 'gap' && !solved && !tap ? gapAt : -1; // typing only: its label is the question
+    const canTap = (i) => tap && (c.kind === 'fit' || (c.kind === 'take' ? i > top : bits[i] !== 1));
+    el.classList.toggle('tap', tap);
+    el.setAttribute('aria-hidden', String(!tap));
     const labels = document.createElement('div');
     labels.className = 'strip-row strip-labels';
     const cells = document.createElement('div');
@@ -1365,12 +1390,45 @@
       lab.textContent = i === hide ? '?' : PLACES[i];
       if (b === 1) lab.className = 'on';
       labels.appendChild(lab);
-      const cell = document.createElement('div');
-      cell.className = 'bit' + (b === 1 ? ' on' : b === '?' ? ' unknown' : '');
+      const cell = document.createElement(canTap(i) ? 'button' : 'div');
+      cell.className = 'bit' + (b === 1 ? ' on' : b === '?' ? ' unknown' : '') + (solved && i === state.wrongTap ? ' bad' : '');
       cell.textContent = b;
+      if (canTap(i)) {
+        cell.type = 'button';
+        cell.tabIndex = -1; // typing is the keyboard way in, so Enter always means "check"
+        cell.setAttribute('aria-label', `bit worth ${PLACES[i]}`);
+        cell.addEventListener('click', () => tapBit(i));
+      }
       cells.appendChild(cell);
     });
     el.append(labels, cells);
+  }
+  function showEntry() {
+    if (state.input) state.input.value = state.entry; else renderBlank();
+  }
+  function tapBit(i) {
+    const c = state.card;
+    if (!state.running || state.paused || state.reveal || !c || !tapOn(c)) return;
+    if (c.kind === 'take') { // build what is left, one box at a time
+      if (state.taps.has(i)) state.taps.delete(i); else state.taps.add(i);
+      const total = addUp([...state.taps].map((j) => PLACES[j]));
+      state.entry = total ? String(total) : '';
+      showEntry();
+      renderStrip(false);
+      checkEntry(false, true);
+      return;
+    }
+    state.entry = String(PLACES[i]); // gap and fit: one tap is the answer
+    showEntry();
+    if (PLACES[i] === c.answer) rightCard();
+    else { state.wrongTap = i; missCard('Not quite.'); }
+  }
+  function untap() { // typing takes over from tapping, and starts the answer again
+    if (!state.taps || !state.taps.size) return false;
+    state.taps = new Set();
+    state.entry = '';
+    renderStrip(false);
+    return true;
   }
   function renderCard(fresh) {
     const c = state.card;
@@ -1393,7 +1451,8 @@
     }
     const note = $('fcNote');
     note.classList.toggle('good', !!state.noteNext);
-    note.textContent = state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
+    const tapHint = !tapOn(c) ? '' : c.kind === 'take' ? 'Tap the boxes or type it' : 'Tap the box or type it';
+    note.textContent = state.noteNext || tapHint || (touchMode ? '' : 'Enter to check · Space to skip');
     if (fresh) state.noteNext = '';
     const q = $('fcQ');
     q.innerHTML = '';
@@ -1411,6 +1470,7 @@
         inp.placeholder = '?';
         inp.setAttribute('aria-label', label);
         inp.value = state.entry;
+        inp.addEventListener('beforeinput', () => { if (untap()) inp.value = ''; });
         inp.addEventListener('input', () => {
           inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, 3);
           state.entry = inp.value;
@@ -1443,14 +1503,15 @@
     el.textContent = state.entry || '?';
     el.classList.toggle('empty', !state.entry);
   }
-  function checkEntry(force) {
+  function checkEntry(force, building) { // building: a tapped total on its way up is never a wrong answer by itself
     if (!state.running || state.paused || state.reveal || state.entry === '') return;
     if (Number(state.entry) === state.card.answer) rightCard();
-    else if (force || state.entry.length >= 3) missCard('Not quite.');
+    else if (force || (!building && state.entry.length >= 3)) missCard('Not quite.');
   }
   function sumsKey(k) {
     if (state.reveal) return;
     if (k === 'ok') { checkEntry(true); return; }
+    untap();
     if (k === 'del') state.entry = state.entry.slice(0, -1);
     else if (/^[0-9]$/.test(k) && state.entry.length < 3) state.entry += k;
     else return;
@@ -1512,7 +1573,7 @@
     if (mine > best) { best = mine; store.set(bestKey(), best); }
     $('best').textContent = best;
     const back = state.retry.length ? ` · ${state.retry.length} coming back` : '';
-    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `Card ${Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
+    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
     $('boardWrap').classList.toggle('danger', state.running && timedSums() && state.timeLeft <= 10);
   }
   $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
@@ -1631,7 +1692,10 @@
     $('sumSetCard').hidden = !s;
     $('sumSetNote').textContent = key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
-    for (const id of ['kindsRow', 'bitsRow']) $(id).hidden = !s;
+    for (const id of ['kindsRow', 'bitsRow', 'tapRow']) $(id).hidden = !s;
+    $('chkTap').checked = settings.sumTap;
+    $('chkTap').disabled = key || !settings.sumBits; // no boxes to tap, or only add-up cards
+    $('tapRow').classList.toggle('disabled', key || !settings.sumBits);
     $('kindsRow').classList.toggle('disabled', key);
     $('kindsNote').textContent = key ? 'Key sums are always add-them-up cards.' : 'Tap to include or leave out. Cards are shared evenly between the types you pick.';
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
@@ -1665,7 +1729,17 @@
     applySettingsUI();
     saveSettings();
   });
-  $('chkBits').addEventListener('change', (e) => { settings.sumBits = e.target.checked; saveSettings(); if (sums() && state.card) renderStrip(state.reveal); });
+  const redrawCard = () => { // a switch that changes how the card on screen is answered
+    applySettingsUI();
+    saveSettings();
+    if (!sums() || !state.card || !state.running) return;
+    if (state.reveal) { renderStrip(true); return; }
+    state.taps = new Set();
+    renderCard(false);
+    focusNext();
+  };
+  $('chkBits').addEventListener('change', (e) => { settings.sumBits = e.target.checked; redrawCard(); });
+  $('chkTap').addEventListener('change', (e) => { settings.sumTap = e.target.checked; redrawCard(); });
   $('chkGuides').addEventListener('change', (e) => { settings.guides = e.target.checked; applyGuides(); saveSettings(); });
   $('rngSpeed').addEventListener('input', (e) => { settings.speed = Number(e.target.value); applySettingsUI(); saveSettings(); });
   for (const b of document.querySelectorAll('#mixTypes .chip')) b.addEventListener('click', () => {
