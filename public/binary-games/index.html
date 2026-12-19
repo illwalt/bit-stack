@@ -394,6 +394,16 @@
   .fc.wrong .blank { border-color: var(--red); color: var(--red); box-shadow: none; }
   .fc-note { min-height: 1.5em; color: var(--muted); font-size: 13px; }
   .fc.wrong .fc-note { color: var(--red); }
+  .fc-note.good { color: var(--accent); }
+  .prog-bar { margin-top: 10px; }
+  .prog-list { display: grid; gap: 4px; margin-top: 10px; }
+  .prog-row {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 10px; padding: 6px 10px;
+    border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); font-size: 13px; font-variant-numeric: tabular-nums;
+  }
+  .prog-row span:last-child { color: var(--muted); flex: none; font-size: 12px; }
+  .prog-more { font-size: 12px; color: var(--muted); }
+  #progReset { margin-top: 10px; flex: none; min-height: 36px; padding: 6px 12px; }
   .key.wide { grid-column: 1 / -1; }
   .touch .fc { min-height: 200px; }
 </style>
@@ -449,6 +459,14 @@
         <button type="button" class="btn" data-value="classic">Classic</button>
       </div>
       <div class="level-note" id="diffNote"></div>
+    </div>
+
+    <div class="card" id="progCard" hidden>
+      <h3>Your progress</h3>
+      <div class="level-note" id="progSummary" style="margin-top:0"></div>
+      <div class="bar prog-bar"><div id="progFill"></div></div>
+      <div class="prog-list" id="progList"></div>
+      <button type="button" class="btn" id="progReset">Reset progress</button>
     </div>
 
     <details class="card more" id="moreCard">
@@ -584,7 +602,7 @@
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
         <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
-        <li><b>Bit Sums:</b> flashcards that add up the place values (128, 64, 32 … 1). Type the missing number. Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5. Every combination comes up once before any repeats. <b>Practice</b> has no timer; <b>Timed</b> gives you 90 seconds. A wrong answer shows the right one for a moment.</li>
+        <li><b>Bit Sums:</b> flashcards that add up the place values (128, 64, 32 … 1). Type the missing number. Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5. Every combination comes up once before any repeats. <b>Practice</b> has no timer; <b>Timed</b> gives you 90 seconds. A sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. The menu shows <b>Your progress</b>: how many sums you know and which ones need work. Those are dealt first next time.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -618,7 +636,9 @@
   const timedSums = () => sums() && segValue('sumPlay') === 'timed';
   // Bit Sums: how many place values go on one card, and how often a card hides one of them.
   const SUM_SIZES = { rookie: [2], pro: [2, 3], classic: [2, 3, 4, 5] };
-  const CLOZE_P = { none: 0, some: 0.25, half: 0.5, most: 0.75 };
+  const CLOZE_N = { none: 0, some: 1, half: 2, most: 3 }; // fill-the-gap cards in every 4
+  const RETRY_GAP = 4;    // a missed sum comes back this many cards later
+  const CONFIRM_GAP = 8;  // and once more this many cards after you get it right
   const SUM_NOTES = {
     rookie: 'Two numbers per card, like 128 + 64. That is 28 different sums.',
     pro: 'Two or three numbers per card, like 128 + 64 + 16.',
@@ -664,7 +684,7 @@
   let best = loadBest();
 
   // ---------- state ----------
-  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0, deck: [], lastKind: '', run: 0, dealt: {} };
+  const state = { sumDeck: [], sumTotal: 0, retry: [], rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0, deck: [], lastKind: '', run: 0, dealt: {} };
 
   const toBits = (n) => PLACES.map((p) => (n & p ? 1 : 0));
   const fromBits = (bits) => bits.reduce((sum, b, i) => sum + b * PLACES[i], 0);
@@ -1032,7 +1052,7 @@
     else if (state.paused) text = 'Paused';
     else if (sums() && !timedSums()) {
       pct = state.sumTotal ? ((state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
-      text = 'Practice · no timer';
+      text = 'Practice';
     } else if (rush() || timedSums()) {
       pct = Math.max(0, (state.timeLeft / RUSH_SECONDS) * 100);
       text = `${Math.max(0, state.timeLeft).toFixed(1)} s left`;
@@ -1097,7 +1117,8 @@
       showOverlay('Paused', touchMode ? 'Tap Resume to continue.' : 'Press P or Resume to continue.', 'Resume', true);
     } else {
       $('overlay').hidden = true;
-      focusNext();
+      if (sums() && state.pendingNext) nextCard(); // the next card waited for the pause to end
+      else focusNext();
     }
   }
 
@@ -1109,7 +1130,7 @@
     updateHud();
     if (sums()) {
       const newBest = state.correct > 0 && state.correct >= best;
-      showOverlay("Time's up!", `${state.correct} correct · ${state.wrong} wrong · best streak ${state.bestStreak}${newBest ? ' · New best!' : ''}`, 'Play again');
+      showOverlay("Time's up!", `${state.correct} correct · ${state.wrong} wrong · best streak ${state.bestStreak}${newBest ? ' · New best!' : ''}${missedText('\nTo work on: ')}`, 'Play again');
       return;
     }
     const isBest = state.score > 0 && state.score >= best;
@@ -1152,13 +1173,58 @@
   // Flashcards that add up place values. Every combination for the chosen
   // difficulty goes into a shuffled deck, so each one comes up once before
   // any repeats. Some cards hide one of the numbers instead of the total.
+  //
+  // Missed sums come back: RETRY_GAP cards after a miss, then once more
+  // CONFIRM_GAP cards after you get it right. How each sum has gone (right,
+  // wrong, and rights in a row since the last miss) is kept on this device,
+  // so sums that still need work are dealt first next time.
   function combos(k, start = 0, acc = [], out = []) {
     if (acc.length === k) { out.push(acc.slice()); return out; }
     for (let i = start; i < PLACES.length; i++) { acc.push(PLACES[i]); combos(k, i + 1, acc, out); acc.pop(); }
     return out;
   }
+  const allSums = () => SUM_SIZES[segValue('difficulty')].flatMap((k) => combos(k));
+  const sumKey = (terms) => terms.join('+');
+  const sumText = (key) => { const t = key.split('+').map(Number); return `${t.join(' + ')} = ${t.reduce((x, y) => x + y, 0)}`; };
+
+  const SUM_STATS_KEY = 'bitstack.sums.stats';
+  let sumStats = {};
+  try {
+    const saved = JSON.parse(store.get(SUM_STATS_KEY) || '{}');
+    for (const [k, v] of Object.entries(saved && typeof saved === 'object' ? saved : {})) {
+      const ok = /^\d+(\+\d+)+$/.test(k) && k.split('+').every((n) => PLACES.includes(Number(n)));
+      if (ok && v && [v.r, v.w, v.s].every((n) => Number.isInteger(n) && n >= 0)) sumStats[k] = { r: v.r, w: v.w, s: v.s };
+    }
+  } catch {}
+  const statOf = (terms) => sumStats[sumKey(terms)] || { r: 0, w: 0, s: 0 };
+  const needsWork = (st) => st.w > 0 && st.s < 2; // missed, and not yet right twice in a row since
+  const isKnown = (st) => st.r > 0 && !needsWork(st); // answered right, and not owing a retry
+  function recordSum(terms, ok) {
+    const k = sumKey(terms);
+    const st = sumStats[k] || (sumStats[k] = { r: 0, w: 0, s: 0 });
+    if (ok) { st.r++; st.s++; } else { st.w++; st.s = 0; }
+    store.set(SUM_STATS_KEY, JSON.stringify(sumStats));
+  }
+  function newSumDeck() { // cards are taken from the end, so sums that need work go last here
+    const all = allSums();
+    return [...shuffle(all.filter((t) => !needsWork(statOf(t)))), ...shuffle(all.filter((t) => needsWork(statOf(t))))];
+  }
+  function nextCloze() {
+    if (!state.clozeBag || !state.clozeBag.length) state.clozeBag = shuffle([0, 1, 2, 3].map((i) => i < CLOZE_N[segValue('cloze')]));
+    return state.clozeBag.pop();
+  }
+  function missedText(lead) {
+    const m = [...(state.missed || [])];
+    if (!m.length) return '';
+    return lead + m.slice(0, 5).map(sumText).join(', ') + (m.length > 5 ? ` and ${m.length - 5} more` : '');
+  }
+
+  let sumToken = 0; // bumped whenever the card changes, so a late timer never swaps the wrong card
   function startSums() {
-    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, sumDeck: [], sumTotal: 0, card: null, reveal: false, token: 0, input: null });
+    sumToken++;
+    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, retry: [], cardNo: 0, firstRight: 0, missed: new Set(), clozeBag: [], noteNext: '' });
+    state.sumDeck = newSumDeck();
+    state.sumTotal = state.sumDeck.length;
     $('overlay').hidden = true;
     best = loadBest();
     syncControls();
@@ -1167,29 +1233,44 @@
   }
   function nextCard() {
     if (!state.running || !sums()) return;
-    if (!state.sumDeck.length) {
-      if (state.sumTotal) flash(`All ${state.sumTotal} sums done! Shuffling again`);
-      state.sumDeck = shuffle(SUM_SIZES[segValue('difficulty')].flatMap((k) => combos(k)));
-      state.sumTotal = state.sumDeck.length;
-    }
-    const terms = state.sumDeck.pop();
+    if (state.paused) { state.pendingNext = true; return; }
+    state.pendingNext = false;
+    state.cardNo++;
+    let item;
+    const due = state.retry.findIndex((r) => r.due <= state.cardNo);
+    if (due >= 0) item = state.retry.splice(due, 1)[0];
+    else if (state.sumDeck.length) item = { terms: state.sumDeck.pop(), stage: -1 };
+    else if (state.retry.length) item = state.retry.shift(); // nothing new left, so bring one back early
+    else if (timedSums()) { state.sumDeck = newSumDeck(); item = { terms: state.sumDeck.pop(), stage: -1 }; }
+    else { roundDone(); return; }
+    const terms = item.terms;
     const total = terms.reduce((a, b) => a + b, 0);
-    const blank = Math.random() < CLOZE_P[segValue('cloze')] ? Math.floor(Math.random() * terms.length) : -1;
-    state.card = { terms, total, blank, answer: blank < 0 ? total : terms[blank] };
+    const blank = nextCloze() ? Math.floor(Math.random() * terms.length) : -1;
+    state.card = { terms, total, blank, answer: blank < 0 ? total : terms[blank], stage: item.stage };
     state.entry = '';
     state.reveal = false;
-    state.token++;
+    sumToken++;
     renderCard(true);
     sumsHud();
     focusNext();
+  }
+  function roundDone() { // Practice: every sum answered, and every missed one got right again
+    state.running = false;
+    document.activeElement && document.activeElement.blur();
+    syncControls();
+    sumsHud();
+    showOverlay('Round done!', `${state.sumTotal} sums · ${state.firstRight} right first time · best streak ${state.bestStreak}${missedText('\nCame back for another go: ') || '\nNothing missed. Clean round!'}`, 'Go again');
   }
   function renderCard(fresh) {
     const c = state.card;
     const fc = $('fc');
     fc.classList.remove('right', 'wrong', 'in');
     if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
-    $('fcKind').textContent = c.blank < 0 ? 'Add them up' : 'Fill the gap';
-    $('fcNote').textContent = '';
+    $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + (c.blank < 0 ? 'Add them up' : 'Fill the gap');
+    const note = $('fcNote');
+    note.classList.toggle('good', !!state.noteNext);
+    note.textContent = state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
+    if (fresh) state.noteNext = '';
     const q = $('fcQ');
     q.innerHTML = '';
     const add = (cls, text) => { const el = document.createElement('span'); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; q.appendChild(el); return el; };
@@ -1232,7 +1313,7 @@
   function checkEntry(force) {
     if (!state.running || state.paused || state.reveal || state.entry === '') return;
     if (Number(state.entry) === state.card.answer) rightCard();
-    else if (force || state.entry.length >= 3) wrongCard('Not quite.');
+    else if (force || state.entry.length >= 3) missCard('Not quite.');
   }
   function sumsKey(k) {
     if (state.reveal) return;
@@ -1244,47 +1325,97 @@
     checkEntry(false);
   }
   function later(ms) {
-    const t = state.token;
-    setTimeout(() => { if (state.token === t) nextCard(); }, ms);
+    const t = sumToken;
+    setTimeout(() => { if (sumToken === t) nextCard(); }, ms);
   }
   function rightCard() {
+    const c = state.card;
     state.reveal = true;
     state.correct++;
     state.streak++;
     if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    recordSum(c.terms, true);
+    if (c.stage < 0) state.firstRight++;
+    else if (c.stage === 0) state.retry.push({ terms: c.terms, due: state.cardNo + CONFIRM_GAP, stage: 1 }); // once more, a little later
     if (state.input) state.input.disabled = true;
     $('fc').classList.add('right');
-    if (state.streak % 10 === 0) flash(`${state.streak} in a row!`);
+    if (state.streak % 10 === 0) state.noteNext = `${state.streak} in a row!`;
     sumsHud();
     later(260);
   }
-  function wrongCard(msg) {
-    state.reveal = true;
+  function missCard(msg) { // a wrong answer, or a skip (no msg): show the sum, then bring it back later
     const c = state.card;
+    state.reveal = true;
     if (msg) state.wrong++;
     state.streak = 0;
+    recordSum(c.terms, false);
+    state.missed.add(sumKey(c.terms));
+    state.retry.push({ terms: c.terms, due: state.cardNo + RETRY_GAP, stage: 0 });
     if (state.input) { state.input.value = c.answer; state.input.disabled = true; }
     else { state.blankEl.textContent = c.answer; state.blankEl.classList.remove('empty'); }
     $('fc').classList.add('wrong');
-    $('fcNote').textContent = `${msg || 'Skipped.'} ${c.terms.join(' + ')} = ${c.total}`;
+    $('fcNote').classList.remove('good');
+    $('fcNote').textContent = `${msg || 'Skipped.'} ${sumText(sumKey(c.terms))} · it will come back`;
     sumsHud();
     later(1700);
   }
   function skipCard() {
     if (!state.running || state.paused || state.reveal || !state.card) return;
-    wrongCard('');
+    missCard('');
   }
   function sumsHud() {
     $('score').textContent = state.correct || 0;
     $('level').textContent = state.wrong || 0;
     $('cleared').textContent = state.streak || 0;
-    const mine = timedSums() ? state.correct : state.bestStreak;
+    const mine = (timedSums() ? state.correct : state.bestStreak) || 0;
     if (mine > best) { best = mine; store.set(bestKey(), best); }
     $('best').textContent = best;
-    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct` : `Card ${state.sumTotal - (state.sumDeck || []).length} of ${state.sumTotal}`;
+    const back = state.retry.length ? ` · ${state.retry.length} coming back` : '';
+    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `Card ${Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
     $('boardWrap').classList.toggle('danger', state.running && timedSums() && state.timeLeft <= 10);
   }
   $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
+
+  // Progress on the menu: how many sums of this difficulty are known, and which need work.
+  function renderProgress() {
+    const all = allSums();
+    const stats = all.map((t) => ({ key: sumKey(t), st: statOf(t) }));
+    const known = stats.filter((x) => isKnown(x.st)).length;
+    const weak = stats.filter((x) => needsWork(x.st)).sort((a, b) => (a.st.r / (a.st.r + a.st.w)) - (b.st.r / (b.st.r + b.st.w)) || b.st.w - a.st.w);
+    const seen = stats.filter((x) => x.st.r + x.st.w > 0).length;
+    $('progFill').style.width = (known / all.length) * 100 + '%';
+    $('progSummary').textContent = !seen
+      ? `Nothing tracked yet for ${DIFF_NAMES[segValue('difficulty')]}. Play a round and any sums you miss will be listed here.`
+      : `${DIFF_NAMES[segValue('difficulty')]}: ${known} of ${all.length} known · ${weak.length} to work on${weak.length ? '. These are dealt first next time, and count as known again once you get them right twice in a row:' : ''}`;
+    const list = $('progList');
+    list.innerHTML = '';
+    for (const x of weak.slice(0, 6)) {
+      const row = document.createElement('div');
+      row.className = 'prog-row';
+      const a = document.createElement('span'); a.textContent = sumText(x.key);
+      const b = document.createElement('span'); b.textContent = `right ${x.st.r} of ${x.st.r + x.st.w}`;
+      row.append(a, b);
+      list.appendChild(row);
+    }
+    if (weak.length > 6) { const more = document.createElement('div'); more.className = 'prog-more'; more.textContent = `and ${weak.length - 6} more`; list.appendChild(more); }
+    list.hidden = !weak.length;
+    $('progReset').hidden = !Object.keys(sumStats).length;
+  }
+  let resetArmed = 0;
+  $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
+    const btn = $('progReset');
+    if (!resetArmed) {
+      btn.textContent = 'Tap again to clear all Bit Sums progress';
+      resetArmed = setTimeout(() => { resetArmed = 0; btn.textContent = 'Reset progress'; }, 4000);
+      return;
+    }
+    clearTimeout(resetArmed);
+    resetArmed = 0;
+    btn.textContent = 'Reset progress';
+    sumStats = {};
+    store.set(SUM_STATS_KEY, '{}');
+    renderProgress();
+  });
 
   // ---------- loop ----------
   let last = performance.now();
@@ -1349,13 +1480,15 @@
     const s = sums();
     $('convCard').hidden = s;
     $('sumsCard').hidden = !s;
+    $('progCard').hidden = !s;
+    if (s) renderProgress();
     $('clozeRow').hidden = !s;
     for (const id of ['guidesRow', 'mixTypesRow', 'balanceRow']) $(id).hidden = s;
     if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
   }
-  for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
+  for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; state.clozeBag = []; applySettingsUI(); saveSettings(); });
   // ---------- light / dark ----------
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
@@ -1410,6 +1543,7 @@
     startGame();
   }
   function showMenu() {
+    sumToken++;
     state.running = false;
     state.paused = false;
     document.activeElement && document.activeElement.blur();
@@ -1456,6 +1590,8 @@
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       pressKey(k === 'Backspace' ? 'del' : k === 'Enter' ? 'ok' : k.toUpperCase());
+    } else if (sums() && /^[0-9]$/.test(k) && state.running && !state.paused && state.input && e.target !== state.input) {
+      state.input.focus({ preventScroll: true }); // typing after clicking a setting still lands in the answer box
     } else if ((k === 'h' || k === 'H') && !sums()) {
       e.preventDefault();
       settings.guides = !settings.guides;
