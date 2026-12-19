@@ -22,7 +22,7 @@
 <link rel="icon" href="/binary-games/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/binary-games/apple-touch-icon.png">
 <link rel="manifest" href="/binary-games/manifest.webmanifest">
-<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Byte Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Byte Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Sums is a maths flashcard mode that adds up place values (128 + 64 = ?), with fill-the-gap cards (128 + ? = 160), Practice or a 90-second Timed round.">
 <style>
   :root {
     --bg: #eeeeee;
@@ -362,6 +362,40 @@
   .entry-host.entry .bit:not(.typed) { color: var(--faint); }
   .key.letter { color: var(--accent); }
   @media (max-width: 520px) { .bit.hex { font-size: 18px; } .split .nib, .guide .nib { margin-left: 4px; } }
+
+  /* ---------- Bit Sums flashcards ---------- */
+  .sums { padding: 8px 0 2px; }
+  .fc {
+    min-height: 240px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+    border: 1px solid var(--line); border-radius: 8px; background: var(--panel); padding: 24px 14px; text-align: center;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .fc.right { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent), 0 0 24px -8px var(--accent); }
+  .fc.wrong { border-color: var(--red); box-shadow: 0 0 0 1px var(--red); }
+  .fc.in { animation: rushIn .2s ease-out; }
+  .fc-kind { font-size: 11px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .fc-q {
+    font: 500 clamp(24px, 7vw, 42px)/1.3 var(--mono); letter-spacing: -.02em; font-variant-numeric: tabular-nums;
+    display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: .2em .35em;
+  }
+  .fc-q .op { color: var(--muted); }
+  .blank {
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    min-width: 3.4ch; height: 1.45em; padding: 0 .25em; border: 1px solid var(--accent); border-radius: 6px;
+    background: var(--panel-2); color: var(--text); box-shadow: 0 0 0 2px rgba(224,102,42,.22); cursor: text;
+  }
+  .blank.empty { color: var(--faint); }
+  .blank input {
+    position: absolute; inset: 0; width: 100%; height: 100%; border: 0; padding: 0; background: transparent;
+    color: inherit; font: inherit; text-align: center; outline: none; border-radius: 6px;
+  }
+  .blank input::placeholder { color: var(--faint); }
+  .fc.right .blank { background: var(--accent-dim); color: var(--accent); }
+  .fc.wrong .blank { border-color: var(--red); color: var(--red); box-shadow: none; }
+  .fc-note { min-height: 1.5em; color: var(--muted); font-size: 13px; }
+  .fc.wrong .fc-note { color: var(--red); }
+  .key.wide { grid-column: 1 / -1; }
+  .touch .fc { min-height: 200px; }
 </style>
 </head>
 <body>
@@ -381,10 +415,20 @@
         <button type="button" class="choice" data-value="stack"><b>Bit Stack</b><small>Rows stack up from the bottom. Solve them before the stack reaches the top.</small></button>
         <button type="button" class="choice" data-value="rush"><b>Byte Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
         <button type="button" class="choice" data-value="drop"><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small></button>
+        <button type="button" class="choice" data-value="sums"><b>Bit Sums</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sumsCard" hidden>
+      <h3 id="sumPlayLabel">Timer</h3>
+      <div class="seg" role="group" aria-labelledby="sumPlayLabel" data-setting="sumPlay">
+        <button type="button" class="btn" data-value="practice">Practice</button>
+        <button type="button" class="btn" data-value="timed">Timed · 90 s</button>
+      </div>
+      <div class="level-note" id="sumPlayNote"></div>
+    </div>
+
+    <div class="card" id="convCard">
       <h3 id="convLabel">What to convert</h3>
       <div class="choices two" role="group" aria-labelledby="convLabel" data-setting="rowMix">
         <button type="button" class="choice" data-value="b2d"><b>Binary → decimal</b></button>
@@ -414,7 +458,16 @@
           <label for="chkDark">Dark mode<small>Light text on a dark background</small></label>
           <input type="checkbox" class="switch" id="chkDark">
         </div>
-        <div class="setting">
+        <div class="setting stacked" id="clozeRow">
+          <span id="clozeLabel">Fill-the-gap cards<small>How often a card hides one of the numbers, like 128 + ? = 160</small></span>
+          <div class="seg" role="group" aria-labelledby="clozeLabel" data-setting="cloze">
+            <button type="button" class="btn" data-value="none">None</button>
+            <button type="button" class="btn" data-value="some">Some</button>
+            <button type="button" class="btn" data-value="half">Half</button>
+            <button type="button" class="btn" data-value="most">Most</button>
+          </div>
+        </div>
+        <div class="setting" id="guidesRow">
           <label for="chkGuides">Show place values<small>The 128 … 1 labels (16 and 1 for hex) above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
           <input type="checkbox" class="switch" id="chkGuides">
         </div>
@@ -453,7 +506,7 @@
 
     <div class="play-row">
       <button type="button" class="btn primary" id="btnPlay">Start</button>
-      <div class="menu-best">Best<b id="menuBest">0</b></div>
+      <div class="menu-best"><span id="menuBestLabel">Best</span><b id="menuBest">0</b></div>
     </div>
   </section>
 
@@ -468,9 +521,9 @@
     </header>
 
     <div class="stats">
-      <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
-      <div class="stat"><div class="k">Level</div><div class="v" id="level">1</div></div>
-      <div class="stat"><div class="k">Cleared</div><div class="v" id="cleared">0</div></div>
+      <div class="stat"><div class="k" id="kScore">Score</div><div class="v" id="score">0</div></div>
+      <div class="stat"><div class="k" id="kLevel">Level</div><div class="v" id="level">1</div></div>
+      <div class="stat"><div class="k" id="kCleared">Cleared</div><div class="v" id="cleared">0</div></div>
       <div class="stat"><div class="k">Best</div><div class="v" id="best">0</div></div>
     </div>
 
@@ -478,6 +531,14 @@
       <div class="guide grid" id="guideTop" aria-hidden="true"></div>
       <div class="board" id="board" aria-live="polite"></div>
       <div class="guide grid" id="guideBottom" aria-hidden="true"></div>
+
+      <div class="sums" id="sumsArea" hidden>
+        <div class="fc" id="fc">
+          <div class="fc-kind" id="fcKind"></div>
+          <div class="fc-q" id="fcQ" aria-live="polite"></div>
+          <div class="fc-note" id="fcNote"></div>
+        </div>
+      </div>
 
       <div class="timer">
         <div class="bar"><div id="spawnFill"></div></div>
@@ -523,6 +584,7 @@
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
         <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
+        <li><b>Bit Sums:</b> flashcards that add up the place values (128, 64, 32 … 1). Type the missing number. Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5. Every combination comes up once before any repeats. <b>Practice</b> has no timer; <b>Timed</b> gives you 90 seconds. A wrong answer shows the right one for a moment.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -539,11 +601,11 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', cloze: 'some' };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { mode: ['stack', 'rush', 'drop'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { sumPlay: ['practice', 'timed'], cloze: ['none', 'some', 'half', 'most'], mode: ['stack', 'rush', 'drop', 'sums'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -551,7 +613,17 @@
   };
   const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary', h2d: 'Hex → decimal', d2h: 'Decimal → hex', b2h: 'Binary → hex', h2b: 'Hex → binary' };
   const SHORT_NAMES = { b2d: 'Bin→Dec', d2b: 'Dec→Bin', h2d: 'Hex→Dec', d2h: 'Dec→Hex', b2h: 'Bin→Hex', h2b: 'Hex→Bin' };
-  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop' };
+  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop', sums: 'Bit Sums' };
+  const sums = () => segValue('mode') === 'sums';
+  const timedSums = () => sums() && segValue('sumPlay') === 'timed';
+  // Bit Sums: how many place values go on one card, and how often a card hides one of them.
+  const SUM_SIZES = { rookie: [2], pro: [2, 3], classic: [2, 3, 4, 5] };
+  const CLOZE_P = { none: 0, some: 0.25, half: 0.5, most: 0.75 };
+  const SUM_NOTES = {
+    rookie: 'Two numbers per card, like 128 + 64. That is 28 different sums.',
+    pro: 'Two or three numbers per card, like 128 + 64 + 16.',
+    classic: 'Two to five numbers per card, like 64 + 32 + 8 + 2 + 1.',
+  };
   const rush = () => segValue('mode') === 'rush';
   const drop = () => segValue('mode') === 'drop';
   const DIFF_NAMES = { rookie: 'Rookie', pro: 'Pro', classic: 'Classic' };
@@ -582,7 +654,7 @@
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`;
+  const bestKey = () => (sums() ? `bitstack.best.sums.${segValue('sumPlay')}.${segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -751,6 +823,7 @@
   }
   function pressKey(k) {
     if (!state.running || state.paused) return;
+    if (sums()) { sumsKey(k); return; }
     const row = activeRow();
     if (!row) return;
     const a = ALPHA[row.conv.alpha];
@@ -763,8 +836,10 @@
     else if (row.entry.length === a.max) wrong(row);
   }
   function buildKeypad() {
-    const hex = gameAlpha() === 'hex';
-    const keys = hex
+    const hex = !sums() && gameAlpha() === 'hex';
+    const keys = sums()
+      ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'del', 'ok', 'next']
+      : hex
       ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'A', 'B', 'C', 'D', 'E', 'F', 'del', 'next']
       : ['1', '2', '3', '4', '5', 'del', '6', '7', '8', '9', '0', 'next'];
     const pad = $('keypad');
@@ -773,8 +848,9 @@
     for (const k of keys) {
       const b = document.createElement('button');
       b.type = 'button';
-      b.className = 'key' + (k === 'next' ? ' fn' : '') + (/^[A-F]$/.test(k) ? ' letter' : '');
-      b.textContent = k === 'del' ? '⌫' : k === 'next' ? '+ Row' : k;
+      b.className = 'key' + (k === 'next' || k === 'ok' ? ' fn' : '') + (k === 'next' && sums() ? ' wide' : '') + (/^[A-F]$/.test(k) ? ' letter' : '');
+      b.textContent = k === 'del' ? '⌫' : k === 'next' ? '+ Row' : k === 'ok' ? 'OK' : k;
+      if (k === 'ok') b.setAttribute('aria-label', 'check answer');
       if (k === 'del') b.setAttribute('aria-label', 'delete');
       if (k === 'next') { b.id = 'keyNext'; b.setAttribute('aria-label', 'add the next row now'); b.addEventListener('click', () => spawnRow()); }
       else b.addEventListener('click', () => pressKey(k));
@@ -805,6 +881,7 @@
       if (drop()) row.el.style.top = row.y + 'px';
       old.replaceWith(row.el);
     }
+    if (sums() && state.card) renderCard();
     fitBoard();
     if (state.running && !state.paused) focusNext();
   }
@@ -856,6 +933,7 @@
 
   function spawnRow() {
     if (!state.running || state.paused) return;
+    if (sums()) { skipCard(); return; }
     if (rush()) { // one question at a time: + Row / Space skips the current one
       for (const old of state.rows.splice(0)) old.el.remove();
     } else if (!drop() && state.rows.length >= MAX_ROWS) { gameOver(); return; }
@@ -922,6 +1000,7 @@
   }
 
   function focusNext() {
+    if (sums()) { if (!touchMode && state.input) state.input.focus({ preventScroll: true }); return; }
     if (touchMode) {
       setActive(activeRow() || state.rows.find((r) => r.entryEl) || null); // keep the current pick, else oldest
       return;
@@ -934,6 +1013,7 @@
 
   // ---------- HUD ----------
   function updateHud() {
+    if (sums()) { sumsHud(); return; }
     $('score').textContent = state.score;
     $('level').textContent = state.level;
     $('cleared').textContent = state.cleared;
@@ -950,7 +1030,10 @@
     let pct = 0, text;
     if (!state.running) text = 'Not running';
     else if (state.paused) text = 'Paused';
-    else if (rush()) {
+    else if (sums() && !timedSums()) {
+      pct = state.sumTotal ? ((state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
+      text = 'Practice · no timer';
+    } else if (rush() || timedSums()) {
       pct = Math.max(0, (state.timeLeft / RUSH_SECONDS) * 100);
       text = `${Math.max(0, state.timeLeft).toFixed(1)} s left`;
     } else if (settings.manual) text = touchMode ? 'Manual: tap + Row' : 'Manual: press Space or Next row';
@@ -985,12 +1068,15 @@
     const label = state.paused ? 'Resume' : 'Pause';
     for (const id of ['btnPause', 'hdrPause']) { $(id).disabled = !state.running; $(id).textContent = label; }
     for (const id of ['btnNext', 'keyNext']) $(id).disabled = !state.running || state.paused;
-    $('btnNext').textContent = rush() ? 'Skip' : 'Next row';
-    $('keyNext').textContent = rush() ? 'Skip' : '+ Row';
-    $('keyNext').setAttribute('aria-label', rush() ? 'skip this question' : 'add the next row now');
+    const skip = rush() || sums();
+    $('btnNext').textContent = skip ? 'Skip' : 'Next row';
+    $('btnNext').title = skip ? 'Skip this one (Space)' : 'Add a row now (Space)';
+    $('keyNext').textContent = skip ? 'Skip' : '+ Row';
+    $('keyNext').setAttribute('aria-label', skip ? 'skip this question' : 'add the next row now');
   }
 
   function startGame() {
+    if (sums()) { startSums(); return; }
     $('board').innerHTML = '';
     $('boardWrap').classList.toggle('rush', rush());
     $('boardWrap').classList.toggle('drop', drop());
@@ -1021,6 +1107,11 @@
     document.activeElement && document.activeElement.blur();
     syncControls();
     updateHud();
+    if (sums()) {
+      const newBest = state.correct > 0 && state.correct >= best;
+      showOverlay("Time's up!", `${state.correct} correct · ${state.wrong} wrong · best streak ${state.bestStreak}${newBest ? ' · New best!' : ''}`, 'Play again');
+      return;
+    }
     const isBest = state.score > 0 && state.score >= best;
     showOverlay(rush() ? "Time's up!" : drop() ? 'Out of lives!' : 'Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} ${rush() ? 'correct' : drop() ? 'caught' : 'rows cleared'}${isBest ? ' · New best!' : ''}${segValue('rowMix') === 'mixed' ? `\nRows dealt: ${settings.mixTypes.map((t) => `${SHORT_NAMES[t]} ${state.dealt[t] || 0}`).join(' · ')}` : ''}`, 'Play again');
   }
@@ -1057,12 +1148,156 @@
     focusNext();
   }
 
+  // ---------- Bit Sums ----------
+  // Flashcards that add up place values. Every combination for the chosen
+  // difficulty goes into a shuffled deck, so each one comes up once before
+  // any repeats. Some cards hide one of the numbers instead of the total.
+  function combos(k, start = 0, acc = [], out = []) {
+    if (acc.length === k) { out.push(acc.slice()); return out; }
+    for (let i = start; i < PLACES.length; i++) { acc.push(PLACES[i]); combos(k, i + 1, acc, out); acc.pop(); }
+    return out;
+  }
+  function startSums() {
+    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, sumDeck: [], sumTotal: 0, card: null, reveal: false, token: 0, input: null });
+    $('overlay').hidden = true;
+    best = loadBest();
+    syncControls();
+    nextCard();
+    sumsHud();
+  }
+  function nextCard() {
+    if (!state.running || !sums()) return;
+    if (!state.sumDeck.length) {
+      if (state.sumTotal) flash(`All ${state.sumTotal} sums done! Shuffling again`);
+      state.sumDeck = shuffle(SUM_SIZES[segValue('difficulty')].flatMap((k) => combos(k)));
+      state.sumTotal = state.sumDeck.length;
+    }
+    const terms = state.sumDeck.pop();
+    const total = terms.reduce((a, b) => a + b, 0);
+    const blank = Math.random() < CLOZE_P[segValue('cloze')] ? Math.floor(Math.random() * terms.length) : -1;
+    state.card = { terms, total, blank, answer: blank < 0 ? total : terms[blank] };
+    state.entry = '';
+    state.reveal = false;
+    state.token++;
+    renderCard(true);
+    sumsHud();
+    focusNext();
+  }
+  function renderCard(fresh) {
+    const c = state.card;
+    const fc = $('fc');
+    fc.classList.remove('right', 'wrong', 'in');
+    if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
+    $('fcKind').textContent = c.blank < 0 ? 'Add them up' : 'Fill the gap';
+    $('fcNote').textContent = '';
+    const q = $('fcQ');
+    q.innerHTML = '';
+    const add = (cls, text) => { const el = document.createElement('span'); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; q.appendChild(el); return el; };
+    const blankEl = () => {
+      const el = add('blank');
+      state.blankEl = el;
+      state.input = null;
+      if (touchMode) renderBlank();
+      else {
+        const inp = document.createElement('input');
+        inp.inputMode = 'numeric';
+        inp.autocomplete = 'off';
+        inp.maxLength = 3;
+        inp.placeholder = '?';
+        inp.setAttribute('aria-label', c.blank < 0 ? 'the total' : 'the missing number');
+        inp.value = state.entry;
+        inp.addEventListener('input', () => {
+          inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, 3);
+          state.entry = inp.value;
+          checkEntry(false);
+        });
+        inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkEntry(true); } });
+        el.appendChild(inp);
+        state.input = inp;
+      }
+    };
+    c.terms.forEach((t, i) => {
+      if (i) add('op', '+');
+      if (i === c.blank) blankEl(); else add('', t);
+    });
+    add('op', '=');
+    if (c.blank < 0) blankEl(); else add('', c.total);
+  }
+  function renderBlank() {
+    const el = state.blankEl;
+    if (!el || state.input) return;
+    el.textContent = state.entry || '?';
+    el.classList.toggle('empty', !state.entry);
+  }
+  function checkEntry(force) {
+    if (!state.running || state.paused || state.reveal || state.entry === '') return;
+    if (Number(state.entry) === state.card.answer) rightCard();
+    else if (force || state.entry.length >= 3) wrongCard('Not quite.');
+  }
+  function sumsKey(k) {
+    if (state.reveal) return;
+    if (k === 'ok') { checkEntry(true); return; }
+    if (k === 'del') state.entry = state.entry.slice(0, -1);
+    else if (/^[0-9]$/.test(k) && state.entry.length < 3) state.entry += k;
+    else return;
+    renderBlank();
+    checkEntry(false);
+  }
+  function later(ms) {
+    const t = state.token;
+    setTimeout(() => { if (state.token === t) nextCard(); }, ms);
+  }
+  function rightCard() {
+    state.reveal = true;
+    state.correct++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+    if (state.input) state.input.disabled = true;
+    $('fc').classList.add('right');
+    if (state.streak % 10 === 0) flash(`${state.streak} in a row!`);
+    sumsHud();
+    later(260);
+  }
+  function wrongCard(msg) {
+    state.reveal = true;
+    const c = state.card;
+    if (msg) state.wrong++;
+    state.streak = 0;
+    if (state.input) { state.input.value = c.answer; state.input.disabled = true; }
+    else { state.blankEl.textContent = c.answer; state.blankEl.classList.remove('empty'); }
+    $('fc').classList.add('wrong');
+    $('fcNote').textContent = `${msg || 'Skipped.'} ${c.terms.join(' + ')} = ${c.total}`;
+    sumsHud();
+    later(1700);
+  }
+  function skipCard() {
+    if (!state.running || state.paused || state.reveal || !state.card) return;
+    wrongCard('');
+  }
+  function sumsHud() {
+    $('score').textContent = state.correct || 0;
+    $('level').textContent = state.wrong || 0;
+    $('cleared').textContent = state.streak || 0;
+    const mine = timedSums() ? state.correct : state.bestStreak;
+    if (mine > best) { best = mine; store.set(bestKey(), best); }
+    $('best').textContent = best;
+    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct` : `Card ${state.sumTotal - (state.sumDeck || []).length} of ${state.sumTotal}`;
+    $('boardWrap').classList.toggle('danger', state.running && timedSums() && state.timeLeft <= 10);
+  }
+  $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
+
   // ---------- loop ----------
   let last = performance.now();
   function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (state.running && !state.paused && rush()) {
+    if (sums()) {
+      if (state.running && !state.paused && timedSums()) {
+        state.timeLeft -= dt;
+        if (state.timeLeft <= 0) { state.timeLeft = 0; gameOver(); }
+        else if (state.timeLeft <= 10) sumsHud();
+      }
+    } else if (state.running && !state.paused && rush()) {
       state.timeLeft -= dt;
       if (state.timeLeft <= 0) { state.timeLeft = 0; gameOver(); }
       else if (state.timeLeft <= 10) updateHud();
@@ -1111,6 +1346,14 @@
     $('rngSpeed').disabled = settings.manual && !drop();
     $('chkAccel').disabled = settings.manual && !drop();
     $('rushNote').hidden = !rush();
+    const s = sums();
+    $('convCard').hidden = s;
+    $('sumsCard').hidden = !s;
+    $('clozeRow').hidden = !s;
+    for (const id of ['guidesRow', 'mixTypesRow', 'balanceRow']) $(id).hidden = s;
+    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = SUM_NOTES[segValue('difficulty')]; }
+    $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
+    $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
   }
   for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
   // ---------- light / dark ----------
@@ -1152,9 +1395,15 @@
     $('gameScreen').hidden = false;
     $('gameSide').hidden = false;
     $('sideSettings').appendChild($('moreSettings'));
-    buildGuides();
+    const s = sums();
+    for (const id of ['guideTop', 'board', 'guideBottom']) $(id).hidden = s;
+    $('sumsArea').hidden = !s;
+    $('boardWrap').classList.remove('rush', 'drop', 'inline-guides');
+    if (!s) buildGuides();
     buildKeypad();
-    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${DIFF_NAMES[segValue('difficulty')]} · ${MIX_NAMES[segValue('rowMix')]}`;
+    const k = s ? ['Correct', 'Wrong', 'Streak'] : ['Score', 'Level', 'Cleared'];
+    ['kScore', 'kLevel', 'kCleared'].forEach((id, i) => { $(id).textContent = k[i]; });
+    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${DIFF_NAMES[segValue('difficulty')]} · ${s ? (segValue('sumPlay') === 'timed' ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
     if (!pushedGame) { try { history.pushState({ screen: 'game' }, ''); pushedGame = true; } catch {} }
     window.scrollTo(0, 0);
     fitBoard();
@@ -1202,12 +1451,12 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !inGame()) return;
     const k = e.key;
-    if (touchMode && (/^[0-9]$/.test(k) || (gameAlpha() === 'hex' && /^[a-fA-F]$/.test(k)) || k === 'Backspace')) { // hardware keyboard on a tablet
+    if (touchMode && (/^[0-9]$/.test(k) || (!sums() && gameAlpha() === 'hex' && /^[a-fA-F]$/.test(k)) || k === 'Backspace' || (sums() && k === 'Enter'))) { // hardware keyboard on a tablet
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
-      pressKey(k === 'Backspace' ? 'del' : k.toUpperCase());
-    } else if (k === 'h' || k === 'H') {
+      pressKey(k === 'Backspace' ? 'del' : k === 'Enter' ? 'ok' : k.toUpperCase());
+    } else if ((k === 'h' || k === 'H') && !sums()) {
       e.preventDefault();
       settings.guides = !settings.guides;
       applyGuides();
