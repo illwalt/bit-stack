@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a">
 <meta name="color-scheme" content="dark">
 <title>Bit Stack</title>
-<meta name="claude:search" content="An arcade binary-conversion game where rows of 8 bits stack up from the bottom of a dark board. Players type the decimal value of binary rows or flip bits to match a target number before the stack fills. Settings toggle the 128-to-1 place-value guides, set how often new rows arrive, choose a Gentle or Classic difficulty, and practise mixed rows or one conversion direction only. Similar to binary number trainer and stacking puzzle games.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game now, with a 90-second rush and a falling-numbers mode planned), what to convert (binary and decimal both ways or mixed, hex planned) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the decimal value or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination.">
 <style>
   :root {
     --bg: #0f172a;
@@ -232,15 +232,125 @@
     align-items: center; justify-content: center; text-align: center; padding: 24px; font-size: 18px;
   }
   @media (orientation: landscape) and (max-height: 480px) { .touch .rotate { display: flex; } }
+
+  /* ---------- start menu ---------- */
+  [hidden] { display: none !important; }
+  .menu { width: min(560px, 100%); display: flex; flex-direction: column; gap: 14px; }
+  .menu header { margin-bottom: 0; }
+  .choices { display: grid; gap: 8px; }
+  .choices.two { grid-template-columns: 1fr 1fr; }
+  .choice {
+    position: relative; text-align: left; min-height: 48px; padding: 10px 12px; border-radius: 10px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--panel-2); color: var(--text); font: 600 15px system-ui, sans-serif;
+  }
+  .choice small { display: block; color: var(--muted); font-weight: 400; font-size: 12px; margin-top: 2px; }
+  .choice[aria-pressed="true"] { border-color: var(--teal); box-shadow: inset 0 0 0 1px var(--teal); background: rgba(19,78,74,.55); }
+  .choice[aria-pressed="true"] b { color: var(--teal); }
+  .choice:disabled { cursor: not-allowed; opacity: .5; }
+  .choice .soon { position: absolute; top: 8px; right: 10px; font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--amber); }
+  .choice.wide { grid-column: 1 / -1; }
+  @media (hover: hover) { .choice:hover:not(:disabled) { border-color: var(--teal); } }
+  .choice:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .menu .seg { width: 100%; }
+  .menu .seg .btn { flex: 1 1 0; }
+  .level-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .more summary { cursor: pointer; list-style: none; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 700; display: flex; justify-content: space-between; align-items: center; min-height: 24px; }
+  .more summary::-webkit-details-marker { display: none; }
+  .more summary::after { content: "+"; font-size: 20px; color: var(--teal); }
+  .more[open] summary::after { content: "−"; }
+  .more[open] summary { margin-bottom: 10px; }
+  .play-row { display: flex; align-items: center; gap: 12px; }
+  .play-row .btn.primary { flex: 1 1 auto; min-height: 52px; font-size: 17px; }
+  .menu-best { color: var(--muted); font-size: 13px; text-align: right; flex: none; }
+  .menu-best b { display: block; color: var(--amber); font-size: 20px; font-variant-numeric: tabular-nums; }
+  .hdr-btns { display: flex; gap: 6px; flex: none; }
+  .hdr-menu { flex: none; padding: 6px 14px; min-height: 36px; }
+  .game .tagline b { color: var(--text); font-weight: 600; }
+  .touch .menu .tagline { display: block; }
 </style>
 </head>
 <body>
 <div class="app">
-  <main class="game">
+  <section class="menu" id="menu" aria-labelledby="menuTitle">
+    <header>
+      <h1 id="menuTitle">Bit<span>Stack</span></h1>
+      <div class="tagline">Binary games</div>
+    </header>
+
+    <div class="card">
+      <h3 id="modeLabel">How to play</h3>
+      <div class="choices" role="group" aria-labelledby="modeLabel" data-setting="mode">
+        <button type="button" class="choice" data-value="stack"><b>Bit Stack</b><small>Rows stack up from the bottom. Solve them before the stack reaches the top.</small></button>
+        <button type="button" class="choice" data-value="rush" disabled><b>Byte Rush</b><small>90 seconds. Answer as many as you can.</small><span class="soon">Coming soon</span></button>
+        <button type="button" class="choice" data-value="drop" disabled><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small><span class="soon">Coming soon</span></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 id="convLabel">What to convert</h3>
+      <div class="choices two" role="group" aria-labelledby="convLabel" data-setting="rowMix">
+        <button type="button" class="choice" data-value="b2d"><b>Binary → decimal</b></button>
+        <button type="button" class="choice" data-value="d2b"><b>Decimal → binary</b></button>
+        <button type="button" class="choice" data-value="h2d" disabled><b>Hex → decimal</b><span class="soon">Soon</span></button>
+        <button type="button" class="choice" data-value="d2h" disabled><b>Decimal → hex</b><span class="soon">Soon</span></button>
+        <button type="button" class="choice" data-value="b2h" disabled><b>Binary → hex</b><span class="soon">Soon</span></button>
+        <button type="button" class="choice" data-value="h2b" disabled><b>Hex → binary</b><span class="soon">Soon</span></button>
+        <button type="button" class="choice wide" data-value="mixed"><b>Mixed</b><small>Binary and decimal both ways. Hex joins the mix when it arrives.</small></button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3 id="diffLabel">Difficulty</h3>
+      <div class="seg" role="group" aria-labelledby="diffLabel" data-setting="difficulty">
+        <button type="button" class="btn" data-value="rookie">Rookie</button>
+        <button type="button" class="btn" data-value="pro">Pro</button>
+        <button type="button" class="btn" data-value="classic">Classic</button>
+      </div>
+      <div class="level-note" id="diffNote"></div>
+    </div>
+
+    <details class="card more" id="moreCard">
+      <summary>More settings</summary>
+      <div id="moreSettings">
+        <div class="setting">
+          <label for="chkGuides">Show place values<small>The 128 … 1 labels above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
+          <input type="checkbox" class="switch" id="chkGuides">
+        </div>
+        <div class="setting speed" id="balanceRow">
+          <div class="top"><label for="rngBalance">Mixed balance</label><output id="balanceOut">Even</output></div>
+          <input type="range" id="rngBalance" min="2" max="6" step="1">
+          <div class="ends"><span>More typing</span><span>More flipping</span></div>
+        </div>
+        <div class="setting speed" id="speedRow">
+          <div class="top"><label for="rngSpeed">New row every</label><output id="speedOut">10 s</output></div>
+          <input type="range" id="rngSpeed" min="3" max="30" step="1">
+          <div class="ends"><span>3 s · frantic</span><span>30 s · relaxed</span></div>
+        </div>
+        <div class="setting" id="accelRow">
+          <label for="chkAccel">Speed up each level<small>−10% interval per level (min 2 s)</small></label>
+          <input type="checkbox" class="switch" id="chkAccel">
+        </div>
+        <div class="setting">
+          <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
+          <input type="checkbox" class="switch" id="chkManual">
+        </div>
+      </div>
+    </details>
+
+    <div class="play-row">
+      <button type="button" class="btn primary" id="btnPlay">Start</button>
+      <div class="menu-best">Best<b id="menuBest">0</b></div>
+    </div>
+  </section>
+
+  <main class="game" id="gameScreen" hidden>
     <header>
       <h1>Bit<span>Stack</span></h1>
-      <div class="tagline">Binary ⇄ decimal under pressure</div>
-      <button type="button" class="btn hdr-pause" id="hdrPause" disabled>Pause</button>
+      <div class="tagline" id="gameTag"></div>
+      <div class="hdr-btns">
+        <button type="button" class="btn hdr-menu" id="hdrMenu">Menu</button>
+        <button type="button" class="btn hdr-pause" id="hdrPause" disabled>Pause</button>
+      </div>
     </header>
 
     <div class="stats">
@@ -262,66 +372,31 @@
 
       <div class="flash" id="flash"></div>
 
-      <div class="overlay" id="overlay">
+      <div class="overlay" id="overlay" hidden>
         <h2 id="ovTitle">Bit Stack</h2>
-        <p id="ovText" style="white-space:pre-line">Solve each row before the stack reaches the top. Type the decimal value of a binary row, or flip bits to match the amber number.</p>
+        <p id="ovText" style="white-space:pre-line"></p>
         <button class="btn primary" id="ovBtn" style="flex:none;padding:10px 26px">Start</button>
         <button class="btn" id="ovBtn2" style="flex:none;padding:10px 26px" hidden>Restart</button>
+        <button class="btn" id="ovMenu" style="flex:none;padding:10px 26px">Menu</button>
       </div>
     </div>
 
     <div class="keypad" id="keypad" role="group" aria-label="Number pad"></div>
   </main>
 
-  <aside class="side">
+  <aside class="side" id="gameSide" hidden>
     <div class="card">
       <h3>Game</h3>
       <div class="buttons">
-        <button class="btn primary" id="btnStart">Start</button>
+        <button class="btn primary" id="btnStart">Restart</button>
         <button class="btn" id="btnPause" disabled>Pause</button>
         <button class="btn" id="btnNext" disabled title="Add a row now (Space)">Next row</button>
+        <button class="btn" id="btnMenu">Menu</button>
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="sideSettings">
       <h3>Settings</h3>
-      <div class="setting">
-        <span id="diffLabel">Difficulty<small id="diffNote"></small></span>
-        <div class="seg" role="group" aria-labelledby="diffLabel" data-setting="difficulty">
-          <button type="button" class="btn" id="diffGentle" data-value="gentle">Gentle</button>
-          <button type="button" class="btn" id="diffClassic" data-value="classic">Classic</button>
-        </div>
-      </div>
-      <div class="setting stacked">
-        <span id="mixLabel">Row types<small id="mixNote"></small></span>
-        <div class="seg" role="group" aria-labelledby="mixLabel" data-setting="rowMix">
-          <button type="button" class="btn" id="mixMixed" data-value="mixed">Mixed</button>
-          <button type="button" class="btn" id="mixB2d" data-value="b2d">Bin → Dec</button>
-          <button type="button" class="btn" id="mixD2b" data-value="d2b">Dec → Bin</button>
-        </div>
-      </div>
-      <div class="setting speed" id="balanceRow">
-        <div class="top"><label for="rngBalance">Mixed balance</label><output id="balanceOut">Even</output></div>
-        <input type="range" id="rngBalance" min="2" max="6" step="1">
-        <div class="ends"><span>More typing</span><span>More flipping</span></div>
-      </div>
-      <div class="setting">
-        <label for="chkGuides">Show place values<small>128 … 1 above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
-        <input type="checkbox" class="switch" id="chkGuides">
-      </div>
-      <div class="setting speed" id="speedRow">
-        <div class="top"><label for="rngSpeed">New row every</label><output id="speedOut">10 s</output></div>
-        <input type="range" id="rngSpeed" min="3" max="30" step="1">
-        <div class="ends"><span>3 s · frantic</span><span>30 s · relaxed</span></div>
-      </div>
-      <div class="setting" id="accelRow">
-        <label for="chkAccel">Speed up each level<small>−10% interval per level (min 2 s)</small></label>
-        <input type="checkbox" class="switch" id="chkAccel">
-      </div>
-      <div class="setting">
-        <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
-        <input type="checkbox" class="switch" id="chkManual">
-      </div>
     </div>
 
     <div class="card help">
@@ -329,12 +404,11 @@
       <ul>
         <li><b>Grey bits, empty box:</b> <span class="kb-only">type the decimal value.</span><span class="touch-only">tap the row, then enter the decimal value on the number pad.</span> The row clears when it's right.</li>
         <li><b>Amber number:</b> <span class="kb-only">click</span><span class="touch-only">tap</span> bits to turn them on until they add up to it.</li>
-        <li>Every 8 rows cleared you level up. <b>Gentle</b> starts with small numbers that grow to 255 by level 5; <b>Classic</b> uses 1–255 from the first row.</li>
+        <li>Every 8 rows cleared you level up. <b>Rookie</b> keeps numbers up to 15. <b>Pro</b> starts small and grows to 255 by level 5. <b>Classic</b> uses 1–255 from the first row.</li>
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-number and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way.</li>
-        <li><b>Row types</b> lets you practise one direction only: Bin → Dec (type numbers) or Dec → Bin (flip bits).</li>
         <li>Empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
-        <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> is at the top.</li>
+        <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
       </ul>
     </div>
   </aside>
@@ -348,9 +422,16 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, difficulty: 'gentle', rowMix: 'mixed', balance: 4 };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4 };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
-  const SEG_VALID = { difficulty: ['gentle', 'classic'], rowMix: ['mixed', 'b2d', 'd2b'] };
+  const SEG_VALID = { mode: ['stack'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b'] };
+  const LEVEL_NOTES = {
+    rookie: 'Numbers stay small: up to 15 (4 bits).',
+    pro: 'Numbers start small and grow to 255 as you level up.',
+    classic: 'Numbers up to 255 from the very first row.',
+  };
+  const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary' };
+  const DIFF_NAMES = { rookie: 'Rookie', pro: 'Pro', classic: 'Classic' };
   const segValue = (key) => (SEG_VALID[key].includes(settings[key]) ? settings[key] : DEFAULTS[key]);
   const $ = (id) => document.getElementById(id);
 
@@ -371,9 +452,18 @@
   let settings = { ...DEFAULTS };
   try { Object.assign(settings, JSON.parse(store.get('bitstack.settings') || '{}')); } catch {}
   if (!(Number.isInteger(settings.balance) && settings.balance >= 2 && settings.balance <= 6)) settings.balance = DEFAULTS.balance;
-  const classic = () => settings.difficulty === 'classic';
+  if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
-  let best = Number(store.get('bitstack.best')) || 0;
+
+  // One best score for every mix of way to play, conversion and difficulty.
+  const bestKey = () => `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`;
+  const loadBest = () => Number(store.get(bestKey())) || 0;
+  if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
+    const oldKey = 'bitstack.best.stack.mixed.pro';
+    if (store.get(oldKey) === null) store.set(oldKey, store.get('bitstack.best'));
+    try { localStorage.removeItem('bitstack.best'); } catch {}
+  }
+  let best = loadBest();
 
   // ---------- state ----------
   const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0, deck: [], lastType: '', run: 0, dealt: { b2d: 0, d2b: 0 } };
@@ -558,7 +648,8 @@
     if (!state.running || state.paused) return;
     if (state.rows.length >= MAX_ROWS) { gameOver(); return; }
     const lvl = state.level;
-    const maxVal = classic() ? 255 : [15, 31, 63, 127, 255][Math.min(lvl - 1, 4)];
+    const diff = segValue('difficulty');
+    const maxVal = diff === 'classic' ? 255 : diff === 'rookie' ? 15 : [15, 31, 63, 127, 255][Math.min(lvl - 1, 4)];
     const value = 1 + Math.floor(Math.random() * maxVal);
     const type = nextType();
     const row = { id: state.nextId++, type, value, entry: '', bits: type === 'b2d' ? toBits(value) : Array(8).fill(0) };
@@ -628,7 +719,7 @@
     $('score').textContent = state.score;
     $('level').textContent = state.level;
     $('cleared').textContent = state.cleared;
-    if (state.score > best) { best = state.score; store.set('bitstack.best', best); }
+    if (state.score > best) { best = state.score; store.set(bestKey(), best); }
     $('best').textContent = best;
     $('fillText').textContent = `${state.rows.length} / ${MAX_ROWS} rows`;
     $('boardWrap').classList.toggle('danger', state.running && state.rows.length >= MAX_ROWS - 2);
@@ -676,7 +767,7 @@
     $('board').innerHTML = '';
     Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0, deck: [], lastType: '', run: 0, dealt: { b2d: 0, d2b: 0 } });
     $('overlay').hidden = true;
-    $('btnStart').textContent = 'Restart';
+    best = loadBest();
     syncControls();
     spawnRow();
     updateHud();
@@ -722,15 +813,15 @@
   // ---------- settings UI ----------
   function applySettingsUI() {
     applyGuides();
-    for (const b of document.querySelectorAll('.seg .btn')) b.setAttribute('aria-pressed', String(b.dataset.value === segValue(b.parentElement.dataset.setting)));
+    for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.setAttribute('aria-pressed', String(b.dataset.value === segValue(b.parentElement.dataset.setting)));
     const bal = settings.balance;
     const mixed = segValue('rowMix') === 'mixed';
     $('rngBalance').value = bal;
     $('rngBalance').disabled = !mixed;
     $('balanceRow').classList.toggle('disabled', !mixed);
     $('balanceOut').textContent = bal === 4 ? 'Even' : bal > 4 ? `${bal} in ${DECK_SIZE} flip` : `${DECK_SIZE - bal} in ${DECK_SIZE} type`;
-    $('mixNote').textContent = { mixed: bal === 4 ? 'Even mix of both kinds' : `${bal > 4 ? bal : DECK_SIZE - bal} of every ${DECK_SIZE} rows are ${bal > 4 ? 'flip-the-bits' : 'type-the-number'}`, b2d: 'Read the bits, type the number', d2b: 'Read the number, flip the bits' }[segValue('rowMix')];
-    $('diffNote').textContent = classic() ? 'Numbers up to 255 from the first row' : 'Numbers grow from 4 to 8 bits by level 5';
+    $('diffNote').textContent = LEVEL_NOTES[segValue('difficulty')];
+    $('menuBest').textContent = loadBest();
     $('rngSpeed').value = settings.speed;
     $('speedOut').textContent = settings.speed + ' s';
     $('chkAccel').checked = settings.accel;
@@ -740,13 +831,52 @@
     $('rngSpeed').disabled = settings.manual;
     $('chkAccel').disabled = settings.manual;
   }
-  for (const b of document.querySelectorAll('.seg .btn')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
+  for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
   $('chkGuides').addEventListener('change', (e) => { settings.guides = e.target.checked; applyGuides(); saveSettings(); });
   $('rngSpeed').addEventListener('input', (e) => { settings.speed = Number(e.target.value); applySettingsUI(); saveSettings(); });
   $('rngBalance').addEventListener('input', (e) => { settings.balance = Number(e.target.value); state.deck = []; applySettingsUI(); saveSettings(); });
   $('chkAccel').addEventListener('change', (e) => { settings.accel = e.target.checked; saveSettings(); });
   $('chkManual').addEventListener('change', (e) => { settings.manual = e.target.checked; state.elapsed = 0; applySettingsUI(); saveSettings(); });
   applySettingsUI();
+
+  // ---------- screens ----------
+  // The start menu and the game share this page. "More settings" lives in the
+  // menu and moves into the side panel while a game is on.
+  const inGame = () => !$('gameScreen').hidden;
+  let pushedGame = false;
+  function showGame() {
+    $('menu').hidden = true;
+    $('gameScreen').hidden = false;
+    $('gameSide').hidden = false;
+    $('sideSettings').appendChild($('moreSettings'));
+    $('gameTag').innerHTML = `<b>${DIFF_NAMES[segValue('difficulty')]}</b> · ${MIX_NAMES[segValue('rowMix')]}`;
+    if (!pushedGame) { try { history.pushState({ screen: 'game' }, ''); pushedGame = true; } catch {} }
+    window.scrollTo(0, 0);
+    fitBoard();
+    startGame();
+  }
+  function showMenu() {
+    state.running = false;
+    state.paused = false;
+    document.activeElement && document.activeElement.blur();
+    $('overlay').hidden = true;
+    $('board').innerHTML = '';
+    state.rows = [];
+    syncControls();
+    $('moreCard').appendChild($('moreSettings'));
+    $('gameScreen').hidden = true;
+    $('gameSide').hidden = true;
+    $('menu').hidden = false;
+    applySettingsUI();
+    window.scrollTo(0, 0);
+  }
+  function leaveGame() {
+    if (pushedGame) history.back(); // popstate shows the menu, so the phone's Back button and Menu agree
+    else showMenu();
+  }
+  window.addEventListener('popstate', () => { pushedGame = false; if (inGame()) showMenu(); });
+  $('btnPlay').addEventListener('click', showGame);
+  for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
 
   // ---------- controls ----------
   $('btnStart').addEventListener('click', startGame);
@@ -765,7 +895,7 @@
   window.addEventListener('orientationchange', fitBoard);
 
   document.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || !inGame()) return;
     const k = e.key;
     if (touchMode && (/^[0-9]$/.test(k) || k === 'Backspace')) { // hardware keyboard on a tablet
       const t = e.target;
