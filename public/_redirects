@@ -1,0 +1,4 @@
+# The games moved from /binary to /binary-games (December 2026). Old links forward.
+/binary /binary-games/ 301
+/binary/ /binary-games/ 301
+/binary/* /binary-games/:splat 301

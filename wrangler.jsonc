@@ -1,5 +1,6 @@
 {
-  // Bit Stack: static game served at bigballer.co.uk/binary
+  // Bit Stack binary games: static site served at bigballer.co.uk/binary-games
+  // (/binary forwards there via public/_redirects; the binary* routes cover both paths)
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "bit-stack",
   "compatibility_date": "2026-12-01",
