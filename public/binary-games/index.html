@@ -402,8 +402,12 @@
     border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); font-size: 13px; font-variant-numeric: tabular-nums;
   }
   .prog-row span:last-child { color: var(--muted); flex: none; font-size: 12px; }
-  .prog-more { font-size: 12px; color: var(--muted); }
-  #progReset { margin-top: 10px; flex: none; min-height: 36px; padding: 6px 12px; }
+  .prog-none { font-size: 12px; color: var(--muted); }
+  .prog-head { color: var(--muted); min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .prog-head::before { content: "· "; }
+  .prog-tabs { margin-top: 10px; }
+  .prog-list.all { max-height: 236px; overflow-y: auto; -webkit-overflow-scrolling: touch; overscroll-behavior: contain; padding-right: 2px; }
+  #progMore, #progPractise, #progReset { display: block; width: 100%; margin-top: 10px; min-height: 40px; padding: 6px 12px; }
   .key.wide { grid-column: 1 / -1; }
   .touch .fc { min-height: 200px; padding: 14px 10px; gap: 10px; }
   /* the row of 8 bits that ties each sum to its positions */
@@ -490,13 +494,20 @@
       <div class="level-note" id="diffNote"></div>
     </div>
 
-    <div class="card" id="progCard" hidden>
-      <h3>Your progress</h3>
+    <details class="card more" id="progCard" hidden>
+      <summary>Your progress<span class="prog-head" id="progHead"></span></summary>
       <div class="level-note" id="progSummary" style="margin-top:0"></div>
       <div class="bar prog-bar"><div id="progFill"></div></div>
+      <div class="seg prog-tabs" id="progTabs" role="group" aria-label="Which sums to list">
+        <button type="button" class="btn" data-tab="missed"></button>
+        <button type="button" class="btn" data-tab="slow"></button>
+      </div>
       <div class="prog-list" id="progList"></div>
+      <button type="button" class="btn" id="progMore" hidden></button>
+      <button type="button" class="btn primary" id="progPractise" hidden></button>
+      <div class="level-note" id="progNote">Known means right and quick. Missed and slow sums are dealt first next time.</div>
       <button type="button" class="btn" id="progReset">Reset progress</button>
-    </div>
+    </details>
 
     <details class="card more" id="moreCard">
       <summary>More settings</summary>
@@ -643,7 +654,7 @@
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
 <li><b>Bit Sums:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one number. The row of bits on each card shows where every number sits; a dashed ? is a bit you have not worked out yet. On fill-the-gap, biggest-that-fits and take-away cards you can <span class="kb-only">click</span><span class="touch-only">tap</span> the boxes instead of typing: one box for the missing number or the biggest that fits, or the boxes that add up to what is left. Add-up and 255-minus cards are typed, so the sum stays yours to do.</li>
         <li>Bit Sums levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
-        <li>Bit Sums tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number. <b>Your progress</b> on the menu lists the ones you miss or are slow on, and those are dealt first next time.</li>
+        <li>Bit Sums tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -674,7 +685,8 @@
   const SHORT_NAMES = { b2d: 'Bin→Dec', d2b: 'Dec→Bin', h2d: 'Hex→Dec', d2h: 'Dec→Hex', b2h: 'Bin→Hex', h2b: 'Hex→Bin' };
   const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop', sums: 'Bit Sums' };
   const sums = () => segValue('mode') === 'sums';
-  const timedSums = () => sums() && segValue('sumPlay') === 'timed';
+  let sumFocus = false; // a "Practise these" round: only the sums on the progress list, never timed
+  const timedSums = () => sums() && !sumFocus && segValue('sumPlay') === 'timed';
   // Bit Sums: how many place values go on one card, and how often a card hides one of them.
   const SUM_SIZES = { rookie: [2], pro: [2, 3], classic: [2, 3, 4, 5] };
   const SUM_KINDS = ['add', 'gap', 'take', 'fit']; // the ways one sum can be asked
@@ -723,7 +735,7 @@
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => (sums() ? `bitstack.best.sums.${segValue('sumPlay')}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
+  const bestKey = () => (sums() ? `bitstack.best.sums.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -1310,6 +1322,11 @@
     sumToken++;
     Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, retry: [], cardNo: 0, cardMs: 0, firstRight: 0, quickFirst: 0, missed: new Set(), slow: new Map(), kindBag: [], noteNext: '' });
     state.sumDeck = newSumDeck();
+    if (sumFocus) {
+      const list = state.sumDeck.filter((f) => toWorkOn(statOf(f.key)));
+      if (list.length) state.sumDeck = list; else sumFocus = false; // list cleared: back to every sum
+    }
+    setGameTag();
     state.sumTotal = state.sumDeck.length;
     $('overlay').hidden = true;
     best = loadBest();
@@ -1355,7 +1372,13 @@
     document.activeElement && document.activeElement.blur();
     syncControls();
     sumsHud();
-    showOverlay('Round done!', `${state.sumTotal} sums · ${state.firstRight} right first time · ${state.quickFirst} of those quick${missedText('\nCame back for another go: ') || '\nNothing missed.'}${slowText('\nRight but slow: ')}`, 'Go again');
+    const head = `${state.sumTotal} ${state.sumTotal === 1 ? 'sum' : 'sums'} · ${state.firstRight} right first time · ${state.quickFirst} of those quick`;
+    if (sumFocus) {
+      const left = allFacts().filter((f) => toWorkOn(statOf(f.key))).length;
+      showOverlay('List done!', `${head}\n${left ? `${left} still on your list. Go again to keep at ${left === 1 ? 'it' : 'them'}.` : 'Your list is clear. Go again plays every sum.'}`, 'Go again');
+      return;
+    }
+    showOverlay('Round done!', `${head}${missedText('\nCame back for another go: ') || '\nNothing missed.'}${slowText('\nRight but slow: ')}`, 'Go again');
   }
   // The row of 8 bits. Lit cells are the place values in the sum; a dashed ?
   // is a bit that has not been worked out yet at this step of the conversion.
@@ -1570,7 +1593,7 @@
     $('level').textContent = state.wrong || 0;
     $('cleared').textContent = state.streak || 0;
     const mine = (timedSums() ? state.correct : state.bestStreak) || 0;
-    if (mine > best) { best = mine; store.set(bestKey(), best); }
+    if (mine > best && !sumFocus) { best = mine; store.set(bestKey(), best); } // a streak on a short practice list is not a best
     $('best').textContent = best;
     const back = state.retry.length ? ` · ${state.retry.length} coming back` : '';
     $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
@@ -1578,35 +1601,59 @@
   }
   $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
 
-  // Progress on the menu: how many sums of this set are known, and which need work.
+  // Progress on the menu: a box that folds away. Closed, it is one line (how
+  // many sums of this set are known). Open, it lists the missed or the slow
+  // sums, five at a time, and can start a round of just those.
+  let progTab = 'missed', progAll = false, progSet = '';
   function renderProgress() {
     const all = allFacts();
-    const name = keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')];
+    const setId = keySet() ? 'key' : segValue('difficulty');
+    const name = keySet() ? 'Key sums' : DIFF_NAMES[setId];
+    if (setId !== progSet) { progSet = setId; progAll = false; }
     const stats = all.map((f) => ({ key: f.key, st: statOf(f.key) }));
     const known = stats.filter((x) => isKnown(x.st)).length;
     const ratio = (st) => st.r / (st.r + st.w);
-    const missed = stats.filter((x) => needsWork(x.st)).sort((a, b) => ratio(a.st) - ratio(b.st) || b.st.w - a.st.w);
-    const slow = stats.filter((x) => isSlow(x.st)).sort((a, b) => b.st.t - a.st.t);
-    const work = [...missed, ...slow];
+    const lists = {
+      missed: stats.filter((x) => needsWork(x.st)).sort((a, b) => ratio(a.st) - ratio(b.st) || b.st.w - a.st.w),
+      slow: stats.filter((x) => isSlow(x.st)).sort((a, b) => b.st.t - a.st.t),
+    };
+    const work = lists.missed.length + lists.slow.length;
     const seen = stats.filter((x) => x.st.r + x.st.w > 0).length;
+    if (!lists[progTab].length && work) { progTab = lists.missed.length ? 'missed' : 'slow'; progAll = false; } // never open on an empty list when the other has sums
+    $('progHead').textContent = `${known} of ${all.length} known`;
     $('progFill').style.width = (known / all.length) * 100 + '%';
     $('progSummary').textContent = !seen
-      ? `Nothing tracked yet for ${name}. Play a round and the sums you miss or are slow on will be listed here.`
-      : `${name}: ${known} of ${all.length} known (right and quick) · ${missed.length} missed · ${slow.length} slow${work.length ? '. These are dealt first next time:' : ''}`;
+      ? `Nothing tracked yet for ${name}. Play a round first.`
+      : `${name}: ${known} of ${all.length} known · ${lists.missed.length} missed · ${lists.slow.length} slow`;
+    $('progTabs').hidden = !work;
+    for (const b of document.querySelectorAll('#progTabs .btn')) {
+      const t = b.dataset.tab;
+      b.textContent = `${t === 'missed' ? 'Missed' : 'Slow'} (${lists[t].length})`;
+      b.setAttribute('aria-pressed', String(t === progTab));
+    }
+    const rows = lists[progTab];
     const list = $('progList');
     list.innerHTML = '';
-    for (const x of work.slice(0, 6)) {
+    for (const x of progAll ? rows : rows.slice(0, 5)) {
       const row = document.createElement('div');
       row.className = 'prog-row';
       const a = document.createElement('span'); a.textContent = factText(x.key);
-      const b = document.createElement('span'); b.textContent = needsWork(x.st) ? `right ${x.st.r} of ${x.st.r + x.st.w}` : `slow · ${(x.st.t / 10).toFixed(1)} s`;
+      const b = document.createElement('span'); b.textContent = progTab === 'missed' ? `right ${x.st.r} of ${x.st.r + x.st.w}` : `${(x.st.t / 10).toFixed(1)} s`;
       row.append(a, b);
       list.appendChild(row);
     }
-    if (work.length > 6) { const more = document.createElement('div'); more.className = 'prog-more'; more.textContent = `and ${work.length - 6} more`; list.appendChild(more); }
-    list.hidden = !work.length;
+    if (!rows.length) { const none = document.createElement('div'); none.className = 'prog-none'; none.textContent = progTab === 'missed' ? 'None missed.' : 'None slow.'; list.appendChild(none); }
+    list.classList.toggle('all', progAll && rows.length > 5);
+    list.hidden = !work;
+    $('progMore').hidden = rows.length <= 5;
+    $('progMore').textContent = progAll ? 'Show fewer' : `Show all ${rows.length}`;
+    $('progPractise').hidden = !work;
+    $('progPractise').textContent = work === 1 ? 'Practise this 1 sum' : `Practise these ${work} sums`;
+    $('progNote').hidden = !seen;
     $('progReset').hidden = !Object.keys(sumStats).length;
   }
+  for (const b of document.querySelectorAll('#progTabs .btn')) b.addEventListener('click', () => { progTab = b.dataset.tab; progAll = false; renderProgress(); });
+  $('progMore').addEventListener('click', () => { progAll = !progAll; renderProgress(); });
   let resetArmed = 0;
   $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
     const btn = $('progReset');
@@ -1774,13 +1821,18 @@
     buildKeypad();
     const k = s ? ['Correct', 'Wrong', 'Streak'] : ['Score', 'Level', 'Cleared'];
     ['kScore', 'kLevel', 'kCleared'].forEach((id, i) => { $(id).textContent = k[i]; });
-    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${s && keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')]} · ${s ? (segValue('sumPlay') === 'timed' ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
+    setGameTag();
     if (!pushedGame) { try { history.pushState({ screen: 'game' }, ''); pushedGame = true; } catch {} }
     window.scrollTo(0, 0);
     fitBoard();
     startGame();
   }
+  function setGameTag() {
+    const s = sums();
+    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${s && keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')]} · ${s ? (sumFocus ? 'Practice list' : timedSums() ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
+  }
   function showMenu() {
+    sumFocus = false;
     sumToken++;
     state.running = false;
     state.paused = false;
@@ -1801,7 +1853,8 @@
     else showMenu();
   }
   window.addEventListener('popstate', () => { pushedGame = false; if (inGame()) showMenu(); });
-  $('btnPlay').addEventListener('click', showGame);
+  $('btnPlay').addEventListener('click', () => { sumFocus = false; showGame(); });
+  $('progPractise').addEventListener('click', () => { sumFocus = true; showGame(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
 
   // ---------- controls ----------
