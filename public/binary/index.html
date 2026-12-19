@@ -1,0 +1,580 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bit Stack</title>
+<meta name="claude:search" content="An arcade binary-conversion game where rows of 8 bits stack up from the bottom of a dark board. Players type the decimal value of binary rows or flip bits to match a target number before the stack fills. Settings toggle the 128-to-1 place-value guides, set how often new rows arrive, choose a Gentle or Classic difficulty, and practise mixed rows or one conversion direction only. Similar to binary number trainer and stacking puzzle games.">
+<style>
+  :root {
+    --bg: #0f172a;
+    --panel: #1e293b;
+    --panel-2: #172033;
+    --line: #334155;
+    --text: #e2e8f0;
+    --muted: #94a3b8;
+    --teal: #2dd4bf;
+    --teal-dim: #134e4a;
+    --amber: #fbbf24;
+    --amber-dim: #422f06;
+    --red: #f87171;
+    --row-h: 44px;
+    --gap: 6px;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background: radial-gradient(1200px 600px at 50% -10%, #1e3a4a 0%, var(--bg) 60%);
+    color: var(--text);
+    font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    display: flex;
+    justify-content: center;
+    padding: 24px 12px 40px;
+  }
+  .app { display: flex; gap: 22px; flex-wrap: wrap; justify-content: center; align-items: flex-start; }
+  .game { width: min(560px, 100%); }
+  header { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 12px; }
+  h1 { margin: 0; font-size: 26px; letter-spacing: .02em; }
+  h1 span { color: var(--teal); }
+  .tagline { color: var(--muted); font-size: 13px; }
+
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 12px; }
+  .stat { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 6px 10px; }
+  .stat .k { color: var(--muted); font-size: 11px; text-transform: uppercase; letter-spacing: .08em; }
+  .stat .v { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  .board-wrap {
+    position: relative;
+    background: var(--panel-2);
+    border: 1px solid var(--line);
+    border-radius: 14px;
+    padding: 10px;
+    transition: border-color .3s, box-shadow .3s;
+  }
+  .board-wrap.danger { border-color: var(--red); box-shadow: 0 0 0 1px var(--red), 0 0 24px -6px var(--red); }
+
+  .grid { display: grid; grid-template-columns: repeat(8, 1fr) 1.7fr; gap: var(--gap); }
+  .guide { padding: 4px 0; transition: opacity .2s; }
+  .guide span {
+    text-align: center; font-size: 13px; font-weight: 700; color: var(--amber);
+    font-variant-numeric: tabular-nums;
+  }
+  .guide span.g-ans { color: var(--muted); font-weight: 500; font-size: 11px; text-transform: uppercase; letter-spacing: .08em; align-self: center; }
+  .no-guides .guide { visibility: hidden; opacity: 0; }
+
+  .board {
+    display: flex;
+    flex-direction: column-reverse; /* first child sits at the bottom */
+    gap: var(--gap);
+    height: calc(var(--row-h) * 10 + var(--gap) * 9);
+    margin: 4px 0;
+    overflow: hidden;
+    background-image: repeating-linear-gradient(to top,
+      transparent 0, transparent var(--row-h),
+      rgba(148,163,184,.06) var(--row-h), rgba(148,163,184,.06) calc(var(--row-h) + var(--gap)));
+    border-radius: 8px;
+  }
+  .row { height: var(--row-h); flex: none; animation: rowIn .22s ease-out; }
+  @keyframes rowIn { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+  .row.solved { animation: rowOut .25s ease-in forwards; }
+  @keyframes rowOut { to { transform: scale(1.04); opacity: 0; filter: brightness(1.8); } }
+  .row.shake { animation: shake .3s; }
+  @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(6px); } 75% { transform: translateX(-3px); } }
+
+  .bit {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--muted);
+    font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    user-select: none;
+  }
+  .bit.on { background: var(--teal-dim); color: var(--teal); border-color: var(--teal); }
+  button.bit { cursor: pointer; padding: 0; }
+  button.bit:hover { border-color: var(--amber); }
+  button.bit:focus-visible { outline: 2px solid var(--amber); outline-offset: 1px; }
+  .row.b2d .bit { cursor: default; }
+
+  .ans {
+    display: flex; align-items: center; justify-content: center;
+    border-radius: 8px; border: 1px solid var(--line); background: var(--panel);
+    font: 700 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .ans.target { background: var(--amber-dim); color: var(--amber); border-color: #a16207; }
+  .ans input {
+    width: 100%; height: 100%; border: 0; background: transparent; color: var(--text);
+    font: inherit; text-align: center; border-radius: 8px; outline: none;
+  }
+  .ans input::placeholder { color: #475569; }
+  .ans:focus-within { border-color: var(--teal); box-shadow: 0 0 0 2px rgba(45,212,191,.25); }
+
+  .timer { margin-top: 8px; }
+  .bar { height: 6px; background: var(--panel); border-radius: 99px; overflow: hidden; }
+  .bar div { height: 100%; width: 0; background: linear-gradient(90deg, var(--teal), var(--amber)); }
+  .timer-label { margin-top: 4px; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; justify-content: space-between; }
+
+  .overlay {
+    position: absolute; inset: 0; border-radius: 14px;
+    background: rgba(15,23,42,.86); backdrop-filter: blur(6px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    text-align: center; padding: 24px; z-index: 5;
+  }
+  .overlay[hidden] { display: none; }
+  .overlay h2 { margin: 0; font-size: 28px; }
+  .overlay p { margin: 0; color: var(--muted); max-width: 360px; }
+
+  .flash {
+    position: absolute; left: 50%; top: 40%; transform: translate(-50%, -50%);
+    background: var(--amber); color: #1c1917; font-weight: 800; padding: 8px 16px; border-radius: 10px;
+    pointer-events: none; opacity: 0; z-index: 4; white-space: nowrap;
+  }
+  .flash.show { animation: flash 1.3s ease-out; }
+  @keyframes flash { 0% { opacity: 0; transform: translate(-50%, -30%); } 15%, 70% { opacity: 1; transform: translate(-50%, -50%); } 100% { opacity: 0; transform: translate(-50%, -70%); } }
+
+  .side { width: min(300px, 100%); display: flex; flex-direction: column; gap: 14px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; }
+  .card h3 { margin: 0 0 10px; font-size: 13px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+  .buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+  .btn {
+    flex: 1 1 auto; border: 1px solid var(--line); background: var(--panel-2); color: var(--text);
+    padding: 9px 12px; border-radius: 9px; font: 600 14px system-ui, sans-serif; cursor: pointer;
+  }
+  .btn:hover:not(:disabled) { border-color: var(--teal); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn.primary { background: var(--teal); color: #042f2e; border-color: var(--teal); }
+  .btn.primary:hover { filter: brightness(1.08); }
+
+  .setting { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+  .setting:first-of-type { border-top: 0; padding-top: 0; }
+  .setting label { cursor: pointer; }
+  .setting small { display: block; color: var(--muted); font-size: 12px; }
+  .setting.disabled { opacity: .45; }
+  .seg { display: flex; gap: 6px; flex: none; }
+  .seg .btn { min-height: 44px; padding: 8px 12px; }
+  .setting.stacked { display: block; }
+  .stacked .seg { margin-top: 8px; }
+  .stacked .seg .btn { flex: 1 1 0; padding: 8px 6px; }
+  .seg .btn[aria-pressed="true"] { background: var(--teal); color: #042f2e; border-color: var(--teal); }
+  .speed { display: block; }
+  .speed .top { display: flex; justify-content: space-between; }
+  .speed output { font-weight: 700; color: var(--amber); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--teal); margin-top: 6px; }
+  .speed .ends { display: flex; justify-content: space-between; font-size: 11px; color: var(--muted); }
+  .switch { appearance: none; width: 40px; height: 22px; border-radius: 99px; background: var(--line); position: relative; cursor: pointer; flex: none; transition: background .2s; }
+  .switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--text); transition: transform .2s; }
+  .switch:checked { background: var(--teal); }
+  .switch:checked::after { transform: translateX(18px); background: #042f2e; }
+  .switch:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+  .help { font-size: 13px; color: var(--muted); }
+  .help ul { margin: 0; padding-left: 18px; }
+  .help li { margin: 4px 0; }
+  kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px ui-monospace, monospace; color: var(--text); }
+
+  @media (max-width: 520px) {
+    :root { --row-h: 36px; --gap: 4px; }
+    .bit, .ans { font-size: 15px; }
+    .guide span { font-size: 11px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <main class="game">
+    <header>
+      <h1>Bit<span>Stack</span></h1>
+      <div class="tagline">Binary ⇄ decimal under pressure</div>
+    </header>
+
+    <div class="stats">
+      <div class="stat"><div class="k">Score</div><div class="v" id="score">0</div></div>
+      <div class="stat"><div class="k">Level</div><div class="v" id="level">1</div></div>
+      <div class="stat"><div class="k">Cleared</div><div class="v" id="cleared">0</div></div>
+      <div class="stat"><div class="k">Best</div><div class="v" id="best">0</div></div>
+    </div>
+
+    <div class="board-wrap" id="boardWrap">
+      <div class="guide grid" id="guideTop" aria-hidden="true"></div>
+      <div class="board" id="board" aria-live="polite"></div>
+      <div class="guide grid" id="guideBottom" aria-hidden="true"></div>
+
+      <div class="timer">
+        <div class="bar"><div id="spawnFill"></div></div>
+        <div class="timer-label"><span id="timerText">—</span><span id="fillText">0 / 10 rows</span></div>
+      </div>
+
+      <div class="flash" id="flash"></div>
+
+      <div class="overlay" id="overlay">
+        <h2 id="ovTitle">Bit Stack</h2>
+        <p id="ovText">Solve each row before the stack reaches the top. Type the decimal value of a binary row, or flip bits to match the amber number.</p>
+        <button class="btn primary" id="ovBtn" style="flex:none;padding:10px 26px">Start</button>
+      </div>
+    </div>
+  </main>
+
+  <aside class="side">
+    <div class="card">
+      <h3>Game</h3>
+      <div class="buttons">
+        <button class="btn primary" id="btnStart">Start</button>
+        <button class="btn" id="btnPause" disabled>Pause</button>
+        <button class="btn" id="btnNext" disabled title="Add a row now (Space)">Next row</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Settings</h3>
+      <div class="setting">
+        <span id="diffLabel">Difficulty<small id="diffNote"></small></span>
+        <div class="seg" role="group" aria-labelledby="diffLabel" data-setting="difficulty">
+          <button type="button" class="btn" id="diffGentle" data-value="gentle">Gentle</button>
+          <button type="button" class="btn" id="diffClassic" data-value="classic">Classic</button>
+        </div>
+      </div>
+      <div class="setting stacked">
+        <span id="mixLabel">Row types<small id="mixNote"></small></span>
+        <div class="seg" role="group" aria-labelledby="mixLabel" data-setting="rowMix">
+          <button type="button" class="btn" id="mixMixed" data-value="mixed">Mixed</button>
+          <button type="button" class="btn" id="mixB2d" data-value="b2d">Bin → Dec</button>
+          <button type="button" class="btn" id="mixD2b" data-value="d2b">Dec → Bin</button>
+        </div>
+      </div>
+      <div class="setting">
+        <label for="chkGuides">Show place values<small>128 … 1 above &amp; below the board <kbd>H</kbd></small></label>
+        <input type="checkbox" class="switch" id="chkGuides">
+      </div>
+      <div class="setting speed" id="speedRow">
+        <div class="top"><label for="rngSpeed">New row every</label><output id="speedOut">10 s</output></div>
+        <input type="range" id="rngSpeed" min="3" max="30" step="1">
+        <div class="ends"><span>3 s · frantic</span><span>30 s · relaxed</span></div>
+      </div>
+      <div class="setting" id="accelRow">
+        <label for="chkAccel">Speed up each level<small>−10% interval per level (min 2 s)</small></label>
+        <input type="checkbox" class="switch" id="chkAccel">
+      </div>
+      <div class="setting">
+        <label for="chkManual">Manual mode<small>Rows only arrive on <kbd>Space</kbd> / Next row</small></label>
+        <input type="checkbox" class="switch" id="chkManual">
+      </div>
+    </div>
+
+    <div class="card help">
+      <h3>How to play</h3>
+      <ul>
+        <li><b>Grey bits, empty box:</b> type the decimal value. The row clears when it's right.</li>
+        <li><b>Amber number:</b> click bits to turn them on until they add up to it.</li>
+        <li>Every 8 rows cleared you level up. <b>Gentle</b> starts with small numbers that grow to 255 by level 5 and adds more bit rows as you go; <b>Classic</b> uses 1–255 and a 50/50 mix from the first row.</li>
+        <li><b>Row types</b> lets you practise one direction only: Bin → Dec (type numbers) or Dec → Bin (flip bits).</li>
+        <li>Empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
+        <li><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
+      </ul>
+    </div>
+  </aside>
+</div>
+
+<script>
+(() => {
+  const MAX_ROWS = 10;
+  const ROWS_PER_LEVEL = 8;
+  const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, difficulty: 'gentle', rowMix: 'mixed' };
+  const SEG_VALID = { difficulty: ['gentle', 'classic'], rowMix: ['mixed', 'b2d', 'd2b'] };
+  const segValue = (key) => (SEG_VALID[key].includes(settings[key]) ? settings[key] : DEFAULTS[key]);
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- persistence ----------
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+  };
+  let settings = { ...DEFAULTS };
+  try { Object.assign(settings, JSON.parse(store.get('bitstack.settings') || '{}')); } catch {}
+  const classic = () => settings.difficulty === 'classic';
+  const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
+  let best = Number(store.get('bitstack.best')) || 0;
+
+  // ---------- state ----------
+  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1 };
+
+  const toBits = (n) => PLACES.map((p) => (n & p ? 1 : 0));
+  const fromBits = (bits) => bits.reduce((sum, b, i) => sum + b * PLACES[i], 0);
+
+  function interval() {
+    let s = settings.speed;
+    if (settings.accel) s *= Math.pow(0.9, state.level - 1);
+    return Math.max(Math.min(2, settings.speed), s);
+  }
+
+  // ---------- guides ----------
+  function buildGuide(el, label) {
+    el.innerHTML = PLACES.map((p) => `<span>${p}</span>`).join('') + `<span class="g-ans">${label}</span>`;
+  }
+  buildGuide($('guideTop'), 'decimal');
+  buildGuide($('guideBottom'), '');
+  function applyGuides() {
+    $('boardWrap').classList.toggle('no-guides', !settings.guides);
+    $('chkGuides').checked = settings.guides;
+  }
+
+  // ---------- rows ----------
+  function buildRowEl(row) {
+    const el = document.createElement('div');
+    el.className = 'row grid ' + row.type;
+    row.bitEls = row.bits.map((b, i) => {
+      const c = document.createElement(row.type === 'd2b' ? 'button' : 'div');
+      c.className = 'bit' + (b ? ' on' : '');
+      c.textContent = b;
+      if (row.type === 'd2b') {
+        c.type = 'button';
+        c.setAttribute('aria-label', `bit worth ${PLACES[i]}`);
+        c.addEventListener('click', () => toggleBit(row, i));
+      }
+      el.appendChild(c);
+      return c;
+    });
+
+    const ans = document.createElement('div');
+    ans.className = 'ans';
+    if (row.type === 'b2d') {
+      const inp = document.createElement('input');
+      inp.className = 'ans-input';
+      inp.inputMode = 'numeric';
+      inp.autocomplete = 'off';
+      inp.maxLength = 3;
+      inp.placeholder = '?';
+      inp.setAttribute('aria-label', 'decimal value of this row');
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/\D/g, '').slice(0, 3);
+        if (inp.value !== '' && Number(inp.value) === row.value) solve(row);
+      });
+      inp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (inp.value !== '' && Number(inp.value) !== row.value) wrong(row);
+        }
+      });
+      ans.appendChild(inp);
+      row.input = inp;
+    } else {
+      ans.classList.add('target');
+      ans.textContent = row.value;
+    }
+    el.appendChild(ans);
+    el.addEventListener('mousedown', (e) => {
+      if (row.input && e.target !== row.input) { e.preventDefault(); row.input.focus(); }
+    });
+    return el;
+  }
+
+  function spawnRow() {
+    if (!state.running || state.paused) return;
+    if (state.rows.length >= MAX_ROWS) { gameOver(); return; }
+    const lvl = state.level;
+    const maxVal = classic() ? 255 : [15, 31, 63, 127, 255][Math.min(lvl - 1, 4)];
+    const value = 1 + Math.floor(Math.random() * maxVal);
+    const d2bChance = classic() ? 0.5 : Math.min(0.3 + 0.05 * (lvl - 1), 0.6);
+    const mix = segValue('rowMix');
+    const type = mix !== 'mixed' ? mix : Math.random() < d2bChance ? 'd2b' : 'b2d';
+    const row = { id: state.nextId++, type, value, bits: type === 'b2d' ? toBits(value) : Array(8).fill(0) };
+    row.el = buildRowEl(row);
+    $('board').prepend(row.el); // new rows enter at the bottom and push the stack up
+    state.rows.push(row);
+    state.elapsed = 0;
+    updateHud();
+    focusNext();
+  }
+
+  function toggleBit(row, i) {
+    if (!state.running || state.paused || !state.rows.includes(row)) return;
+    row.bits[i] ^= 1;
+    row.bitEls[i].textContent = row.bits[i];
+    row.bitEls[i].classList.toggle('on', !!row.bits[i]);
+    if (fromBits(row.bits) === row.value) solve(row);
+  }
+
+  function solve(row) {
+    const idx = state.rows.indexOf(row);
+    if (idx < 0) return;
+    state.rows.splice(idx, 1);
+    if (row.input) row.input.disabled = true;
+    row.el.classList.add('solved');
+    setTimeout(() => row.el.remove(), 260);
+
+    const msgs = [];
+    state.cleared++;
+    state.score += 10 * state.level;
+    if (state.cleared % ROWS_PER_LEVEL === 0) {
+      state.level++;
+      msgs.push(`Level ${state.level}`);
+    }
+    if (state.rows.length === 0) {
+      const bonus = 50 * state.level;
+      state.score += bonus;
+      msgs.push(`Board clear +${bonus}`);
+    }
+    if (msgs.length) flash(msgs.join(' · '));
+    updateHud();
+    if (state.rows.length === 0) spawnRow();
+    else focusNext();
+  }
+
+  function wrong(row) {
+    row.el.classList.remove('shake');
+    void row.el.offsetWidth;
+    row.el.classList.add('shake');
+    row.input.select();
+  }
+
+  function focusNext() {
+    const a = document.activeElement;
+    if (a && a.classList.contains('ans-input') && !a.disabled) return;
+    const target = state.rows.find((r) => r.type === 'b2d'); // oldest first
+    if (target) target.input.focus({ preventScroll: true });
+  }
+
+  // ---------- HUD ----------
+  function updateHud() {
+    $('score').textContent = state.score;
+    $('level').textContent = state.level;
+    $('cleared').textContent = state.cleared;
+    if (state.score > best) { best = state.score; store.set('bitstack.best', best); }
+    $('best').textContent = best;
+    $('fillText').textContent = `${state.rows.length} / ${MAX_ROWS} rows`;
+    $('boardWrap').classList.toggle('danger', state.running && state.rows.length >= MAX_ROWS - 2);
+  }
+
+  let lastTimerText = '';
+  function renderTimer() {
+    let pct = 0, text;
+    if (!state.running) text = 'Not running';
+    else if (state.paused) text = 'Paused';
+    else if (settings.manual) text = 'Manual: press Space or Next row';
+    else {
+      const iv = interval();
+      pct = Math.min(100, (state.elapsed / iv) * 100);
+      text = `Next row in ${Math.max(0, iv - state.elapsed).toFixed(1)} s (every ${iv.toFixed(1)} s)`;
+    }
+    $('spawnFill').style.width = pct + '%';
+    if (text !== lastTimerText) { $('timerText').textContent = text; lastTimerText = text; }
+  }
+
+  function flash(msg) {
+    const f = $('flash');
+    f.textContent = msg;
+    f.classList.remove('show');
+    void f.offsetWidth;
+    f.classList.add('show');
+  }
+
+  // ---------- flow ----------
+  function showOverlay(title, text, btn) {
+    $('ovTitle').textContent = title;
+    $('ovText').textContent = text;
+    $('ovBtn').textContent = btn;
+    $('overlay').hidden = false;
+  }
+
+  function startGame() {
+    $('board').innerHTML = '';
+    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false });
+    $('overlay').hidden = true;
+    $('btnStart').textContent = 'Restart';
+    $('btnPause').disabled = false;
+    $('btnPause').textContent = 'Pause';
+    $('btnNext').disabled = false;
+    spawnRow();
+    updateHud();
+  }
+
+  function togglePause() {
+    if (!state.running) return;
+    state.paused = !state.paused;
+    $('btnPause').textContent = state.paused ? 'Resume' : 'Pause';
+    $('btnNext').disabled = state.paused;
+    if (state.paused) {
+      document.activeElement && document.activeElement.blur();
+      showOverlay('Paused', 'Press P or Resume to continue.', 'Resume');
+    } else {
+      $('overlay').hidden = true;
+      focusNext();
+    }
+  }
+
+  function gameOver() {
+    state.running = false;
+    state.paused = false;
+    document.activeElement && document.activeElement.blur();
+    $('btnPause').disabled = true;
+    $('btnNext').disabled = true;
+    $('btnPause').textContent = 'Pause';
+    updateHud();
+    const isBest = state.score > 0 && state.score >= best;
+    showOverlay('Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} rows cleared${isBest ? ' · New best!' : ''}`, 'Play again');
+  }
+
+  // ---------- loop ----------
+  let last = performance.now();
+  function loop(now) {
+    const dt = Math.min((now - last) / 1000, 0.1);
+    last = now;
+    if (state.running && !state.paused && !settings.manual) {
+      state.elapsed += dt;
+      if (state.elapsed >= interval()) spawnRow();
+    }
+    renderTimer();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // ---------- settings UI ----------
+  function applySettingsUI() {
+    applyGuides();
+    for (const b of document.querySelectorAll('.seg .btn')) b.setAttribute('aria-pressed', String(b.dataset.value === segValue(b.parentElement.dataset.setting)));
+    $('mixNote').textContent = { mixed: 'Both kinds, mixed by difficulty', b2d: 'Read the bits, type the number', d2b: 'Read the number, flip the bits' }[segValue('rowMix')];
+    $('diffNote').textContent = classic() ? 'Numbers up to 255 from the first row' : 'Numbers grow from 4 to 8 bits by level 5';
+    $('rngSpeed').value = settings.speed;
+    $('speedOut').textContent = settings.speed + ' s';
+    $('chkAccel').checked = settings.accel;
+    $('chkManual').checked = settings.manual;
+    $('speedRow').classList.toggle('disabled', settings.manual);
+    $('accelRow').classList.toggle('disabled', settings.manual);
+    $('rngSpeed').disabled = settings.manual;
+    $('chkAccel').disabled = settings.manual;
+  }
+  for (const b of document.querySelectorAll('.seg .btn')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; applySettingsUI(); saveSettings(); });
+  $('chkGuides').addEventListener('change', (e) => { settings.guides = e.target.checked; applyGuides(); saveSettings(); });
+  $('rngSpeed').addEventListener('input', (e) => { settings.speed = Number(e.target.value); applySettingsUI(); saveSettings(); });
+  $('chkAccel').addEventListener('change', (e) => { settings.accel = e.target.checked; saveSettings(); });
+  $('chkManual').addEventListener('change', (e) => { settings.manual = e.target.checked; state.elapsed = 0; applySettingsUI(); saveSettings(); });
+  applySettingsUI();
+
+  // ---------- controls ----------
+  $('btnStart').addEventListener('click', startGame);
+  $('btnPause').addEventListener('click', togglePause);
+  $('btnNext').addEventListener('click', spawnRow);
+  $('ovBtn').addEventListener('click', () => (state.running && state.paused ? togglePause() : startGame()));
+
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'h' || k === 'H') {
+      e.preventDefault();
+      settings.guides = !settings.guides;
+      applyGuides();
+      saveSettings();
+    } else if (k === ' ' && state.running && !state.paused) {
+      e.preventDefault();
+      spawnRow();
+    } else if ((k === 'p' || k === 'P' || k === 'Escape') && state.running) {
+      e.preventDefault();
+      togglePause();
+    }
+  });
+
+  updateHud();
+  renderTimer();
+})();
+</script>
+</body>
+</html>

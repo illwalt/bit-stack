@@ -1,0 +1,16 @@
+{
+  // Bit Stack: static game served at bigballer.co.uk/binary
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "bit-stack",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": false,
+  "assets": {
+    "directory": "./public",
+    "html_handling": "auto-trailing-slash",
+    "not_found_handling": "404-page"
+  },
+  "routes": [
+    { "pattern": "www.bigballer.co.uk/binary*", "zone_name": "bigballer.co.uk" },
+    { "pattern": "bigballer.co.uk/binary*", "zone_name": "bigballer.co.uk" }
+  ]
+}
