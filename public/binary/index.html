@@ -264,7 +264,7 @@
 
       <div class="overlay" id="overlay">
         <h2 id="ovTitle">Bit Stack</h2>
-        <p id="ovText">Solve each row before the stack reaches the top. Type the decimal value of a binary row, or flip bits to match the amber number.</p>
+        <p id="ovText" style="white-space:pre-line">Solve each row before the stack reaches the top. Type the decimal value of a binary row, or flip bits to match the amber number.</p>
         <button class="btn primary" id="ovBtn" style="flex:none;padding:10px 26px">Start</button>
         <button class="btn" id="ovBtn2" style="flex:none;padding:10px 26px" hidden>Restart</button>
       </div>
@@ -300,6 +300,11 @@
           <button type="button" class="btn" id="mixD2b" data-value="d2b">Dec → Bin</button>
         </div>
       </div>
+      <div class="setting speed" id="balanceRow">
+        <div class="top"><label for="rngBalance">Mixed balance</label><output id="balanceOut">Even</output></div>
+        <input type="range" id="rngBalance" min="2" max="6" step="1">
+        <div class="ends"><span>More typing</span><span>More flipping</span></div>
+      </div>
       <div class="setting">
         <label for="chkGuides">Show place values<small>128 … 1 above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
         <input type="checkbox" class="switch" id="chkGuides">
@@ -324,7 +329,8 @@
       <ul>
         <li><b>Grey bits, empty box:</b> <span class="kb-only">type the decimal value.</span><span class="touch-only">tap the row, then enter the decimal value on the number pad.</span> The row clears when it's right.</li>
         <li><b>Amber number:</b> <span class="kb-only">click</span><span class="touch-only">tap</span> bits to turn them on until they add up to it.</li>
-        <li>Every 8 rows cleared you level up. <b>Gentle</b> starts with small numbers that grow to 255 by level 5 and adds more bit rows as you go; <b>Classic</b> uses 1–255 and a 50/50 mix from the first row.</li>
+        <li>Every 8 rows cleared you level up. <b>Gentle</b> starts with small numbers that grow to 255 by level 5; <b>Classic</b> uses 1–255 from the first row.</li>
+        <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-number and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way.</li>
         <li><b>Row types</b> lets you practise one direction only: Bin → Dec (type numbers) or Dec → Bin (flip bits).</li>
         <li>Empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
@@ -342,7 +348,8 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, difficulty: 'gentle', rowMix: 'mixed' };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, difficulty: 'gentle', rowMix: 'mixed', balance: 4 };
+  const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const SEG_VALID = { difficulty: ['gentle', 'classic'], rowMix: ['mixed', 'b2d', 'd2b'] };
   const segValue = (key) => (SEG_VALID[key].includes(settings[key]) ? settings[key] : DEFAULTS[key]);
   const $ = (id) => document.getElementById(id);
@@ -363,12 +370,13 @@
   };
   let settings = { ...DEFAULTS };
   try { Object.assign(settings, JSON.parse(store.get('bitstack.settings') || '{}')); } catch {}
+  if (!(Number.isInteger(settings.balance) && settings.balance >= 2 && settings.balance <= 6)) settings.balance = DEFAULTS.balance;
   const classic = () => settings.difficulty === 'classic';
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
   let best = Number(store.get('bitstack.best')) || 0;
 
   // ---------- state ----------
-  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0 };
+  const state = { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: false, paused: false, nextId: 1, activeId: 0, deck: [], lastType: '', run: 0, dealt: { b2d: 0, d2b: 0 } };
 
   const toBits = (n) => PLACES.map((p) => (n & p ? 1 : 0));
   const fromBits = (bits) => bits.reduce((sum, b, i) => sum + b * PLACES[i], 0);
@@ -508,15 +516,51 @@
     if (state.running && !state.paused) focusNext();
   }
 
+  // Mixed rows come from a shuffled deck rather than a coin flip, so every
+  // DECK_SIZE rows hold exactly the chosen split. Near-even decks also never
+  // put more than 3 of one kind in a row, including across a reshuffle.
+  function longestRun(deck) {
+    let prev = state.lastType, run = state.run, max = 0;
+    for (const t of deck) {
+      run = t === prev ? run + 1 : 1;
+      prev = t;
+      if (run > max) max = run;
+    }
+    return max;
+  }
+  function newDeck() {
+    const tap = settings.balance;
+    const deck = Array.from({ length: DECK_SIZE }, (_, i) => (i < tap ? 'd2b' : 'b2d'));
+    const capped = tap >= 3 && tap <= DECK_SIZE - 3;
+    for (let tries = 0; tries < 200; tries++) {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      if (!capped || longestRun(deck) <= 3) break;
+    }
+    return deck;
+  }
+  function nextType() {
+    const mix = segValue('rowMix');
+    let type = mix;
+    if (mix === 'mixed') {
+      if (!state.deck.length) state.deck = newDeck();
+      type = state.deck.shift();
+    }
+    state.run = type === state.lastType ? state.run + 1 : 1;
+    state.lastType = type;
+    state.dealt[type]++;
+    return type;
+  }
+
   function spawnRow() {
     if (!state.running || state.paused) return;
     if (state.rows.length >= MAX_ROWS) { gameOver(); return; }
     const lvl = state.level;
     const maxVal = classic() ? 255 : [15, 31, 63, 127, 255][Math.min(lvl - 1, 4)];
     const value = 1 + Math.floor(Math.random() * maxVal);
-    const d2bChance = classic() ? 0.5 : Math.min(0.3 + 0.05 * (lvl - 1), 0.6);
-    const mix = segValue('rowMix');
-    const type = mix !== 'mixed' ? mix : Math.random() < d2bChance ? 'd2b' : 'b2d';
+    const type = nextType();
     const row = { id: state.nextId++, type, value, entry: '', bits: type === 'b2d' ? toBits(value) : Array(8).fill(0) };
     row.el = buildRowEl(row);
     $('board').prepend(row.el); // new rows enter at the bottom and push the stack up
@@ -630,7 +674,7 @@
 
   function startGame() {
     $('board').innerHTML = '';
-    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0 });
+    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0, deck: [], lastType: '', run: 0, dealt: { b2d: 0, d2b: 0 } });
     $('overlay').hidden = true;
     $('btnStart').textContent = 'Restart';
     syncControls();
@@ -658,7 +702,7 @@
     syncControls();
     updateHud();
     const isBest = state.score > 0 && state.score >= best;
-    showOverlay('Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} rows cleared${isBest ? ' · New best!' : ''}`, 'Play again');
+    showOverlay('Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} rows cleared${isBest ? ' · New best!' : ''}\nRows dealt: ${state.dealt.b2d} type-the-number · ${state.dealt.d2b} flip-the-bits`, 'Play again');
   }
 
   // ---------- loop ----------
@@ -679,7 +723,13 @@
   function applySettingsUI() {
     applyGuides();
     for (const b of document.querySelectorAll('.seg .btn')) b.setAttribute('aria-pressed', String(b.dataset.value === segValue(b.parentElement.dataset.setting)));
-    $('mixNote').textContent = { mixed: 'Both kinds, mixed by difficulty', b2d: 'Read the bits, type the number', d2b: 'Read the number, flip the bits' }[segValue('rowMix')];
+    const bal = settings.balance;
+    const mixed = segValue('rowMix') === 'mixed';
+    $('rngBalance').value = bal;
+    $('rngBalance').disabled = !mixed;
+    $('balanceRow').classList.toggle('disabled', !mixed);
+    $('balanceOut').textContent = bal === 4 ? 'Even' : bal > 4 ? `${bal} in ${DECK_SIZE} flip` : `${DECK_SIZE - bal} in ${DECK_SIZE} type`;
+    $('mixNote').textContent = { mixed: bal === 4 ? 'Even mix of both kinds' : `${bal > 4 ? bal : DECK_SIZE - bal} of every ${DECK_SIZE} rows are ${bal > 4 ? 'flip-the-bits' : 'type-the-number'}`, b2d: 'Read the bits, type the number', d2b: 'Read the number, flip the bits' }[segValue('rowMix')];
     $('diffNote').textContent = classic() ? 'Numbers up to 255 from the first row' : 'Numbers grow from 4 to 8 bits by level 5';
     $('rngSpeed').value = settings.speed;
     $('speedOut').textContent = settings.speed + ' s';
@@ -690,9 +740,10 @@
     $('rngSpeed').disabled = settings.manual;
     $('chkAccel').disabled = settings.manual;
   }
-  for (const b of document.querySelectorAll('.seg .btn')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; applySettingsUI(); saveSettings(); });
+  for (const b of document.querySelectorAll('.seg .btn')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
   $('chkGuides').addEventListener('change', (e) => { settings.guides = e.target.checked; applyGuides(); saveSettings(); });
   $('rngSpeed').addEventListener('input', (e) => { settings.speed = Number(e.target.value); applySettingsUI(); saveSettings(); });
+  $('rngBalance').addEventListener('input', (e) => { settings.balance = Number(e.target.value); state.deck = []; applySettingsUI(); saveSettings(); });
   $('chkAccel').addEventListener('change', (e) => { settings.accel = e.target.checked; saveSettings(); });
   $('chkManual').addEventListener('change', (e) => { settings.manual = e.target.checked; state.elapsed = 0; applySettingsUI(); saveSettings(); });
   applySettingsUI();
