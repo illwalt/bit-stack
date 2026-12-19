@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#0f172a">
 <meta name="color-scheme" content="dark">
 <title>Bit Stack</title>
-<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game now, with a 90-second rush and a falling-numbers mode planned), what to convert (binary, decimal and hex in all six directions, or mixed binary and decimal) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, or Byte Rush: 90 seconds to answer as many as possible; a falling-numbers mode is planned), what to convert (binary, decimal and hex in all six directions, or mixed binary and decimal) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination.">
 <style>
   :root {
     --bg: #0f172a;
@@ -267,6 +267,11 @@
   .hdr-menu { flex: none; padding: 6px 14px; min-height: 36px; }
   .game .tagline b { color: var(--text); font-weight: 600; }
   .touch .menu .tagline { display: block; }
+  .rush-note { margin: 8px 0 0; font-size: 12px; color: var(--muted); }
+  .rush .board { justify-content: center; background-image: none; }
+  .rush .flash { top: 22%; }
+  .rush .board .row { animation-name: rushIn; }
+  @keyframes rushIn { from { transform: scale(.92); opacity: 0; } to { transform: none; opacity: 1; } }
 
   /* ---------- hex rows ---------- */
   .guide span.span4 { grid-column: span 4; }
@@ -294,7 +299,7 @@
       <h3 id="modeLabel">How to play</h3>
       <div class="choices" role="group" aria-labelledby="modeLabel" data-setting="mode">
         <button type="button" class="choice" data-value="stack"><b>Bit Stack</b><small>Rows stack up from the bottom. Solve them before the stack reaches the top.</small></button>
-        <button type="button" class="choice" data-value="rush" disabled><b>Byte Rush</b><small>90 seconds. Answer as many as you can.</small><span class="soon">Coming soon</span></button>
+        <button type="button" class="choice" data-value="rush"><b>Byte Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
         <button type="button" class="choice" data-value="drop" disabled><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small><span class="soon">Coming soon</span></button>
       </div>
     </div>
@@ -343,10 +348,11 @@
           <label for="chkAccel">Speed up each level<small>−10% interval per level (min 2 s)</small></label>
           <input type="checkbox" class="switch" id="chkAccel">
         </div>
-        <div class="setting">
+        <div class="setting" id="manualRow">
           <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
           <input type="checkbox" class="switch" id="chkManual">
         </div>
+        <p class="rush-note" id="rushNote" hidden>Byte Rush always lasts 90 seconds, so the speed settings are only for Bit Stack.</p>
       </div>
     </details>
 
@@ -420,7 +426,8 @@
         <li>Every 8 rows cleared you level up. <b>Rookie</b> keeps numbers up to 15. <b>Pro</b> starts small and grows to 255 by level 5. <b>Classic</b> uses 1–255 from the first row.</li>
         <li><b>Hex rows:</b> each hex digit is worth 16 or 1. In binary ↔ hex the row splits into two halves of 4 bits (8 4 2 1), and each half is one hex digit.<span class="touch-only"> The number pad gets A to F keys.</span></li>
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-number and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way.</li>
-        <li>Empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
+        <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
+        <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
       </ul>
@@ -438,13 +445,16 @@
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
   const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4 };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
-  const SEG_VALID = { mode: ['stack'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const RUSH_SECONDS = 90;
+  const SEG_VALID = { mode: ['stack', 'rush'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
     classic: 'Numbers up to 255 from the very first row.',
   };
   const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary', h2d: 'Hex → decimal', d2h: 'Decimal → hex', b2h: 'Binary → hex', h2b: 'Hex → binary' };
+  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush' };
+  const rush = () => segValue('mode') === 'rush';
   const DIFF_NAMES = { rookie: 'Rookie', pro: 'Pro', classic: 'Classic' };
   const segValue = (key) => (SEG_VALID[key].includes(settings[key]) ? settings[key] : DEFAULTS[key]);
   const $ = (id) => document.getElementById(id);
@@ -729,7 +739,9 @@
 
   function spawnRow() {
     if (!state.running || state.paused) return;
-    if (state.rows.length >= MAX_ROWS) { gameOver(); return; }
+    if (rush()) { // one question at a time: + Row / Space skips the current one
+      for (const old of state.rows.splice(0)) old.el.remove();
+    } else if (state.rows.length >= MAX_ROWS) { gameOver(); return; }
     const lvl = state.level;
     const diff = segValue('difficulty');
     const maxVal = diff === 'classic' ? 255 : diff === 'rookie' ? 15 : [15, 31, 63, 127, 255][Math.min(lvl - 1, 4)];
@@ -758,8 +770,11 @@
     if (idx < 0) return;
     state.rows.splice(idx, 1);
     if (row.input) row.input.disabled = true;
-    row.el.classList.add('solved');
-    setTimeout(() => row.el.remove(), 260);
+    if (rush()) row.el.remove(); // the next question takes its place straight away
+    else {
+      row.el.classList.add('solved');
+      setTimeout(() => row.el.remove(), 260);
+    }
 
     const msgs = [];
     state.cleared++;
@@ -768,7 +783,7 @@
       state.level++;
       msgs.push(`Level ${state.level}`);
     }
-    if (state.rows.length === 0) {
+    if (state.rows.length === 0 && !rush()) {
       const bonus = 50 * state.level;
       state.score += bonus;
       msgs.push(`Board clear +${bonus}`);
@@ -805,8 +820,8 @@
     $('cleared').textContent = state.cleared;
     if (state.score > best) { best = state.score; store.set(bestKey(), best); }
     $('best').textContent = best;
-    $('fillText').textContent = `${state.rows.length} / ${MAX_ROWS} rows`;
-    $('boardWrap').classList.toggle('danger', state.running && state.rows.length >= MAX_ROWS - 2);
+    $('fillText').textContent = rush() ? `${state.cleared} correct` : `${state.rows.length} / ${MAX_ROWS} rows`;
+    $('boardWrap').classList.toggle('danger', state.running && (rush() ? state.timeLeft <= 10 : state.rows.length >= MAX_ROWS - 2));
   }
 
   let lastTimerText = '';
@@ -814,7 +829,10 @@
     let pct = 0, text;
     if (!state.running) text = 'Not running';
     else if (state.paused) text = 'Paused';
-    else if (settings.manual) text = touchMode ? 'Manual: tap + Row' : 'Manual: press Space or Next row';
+    else if (rush()) {
+      pct = Math.max(0, (state.timeLeft / RUSH_SECONDS) * 100);
+      text = `${Math.max(0, state.timeLeft).toFixed(1)} s left`;
+    } else if (settings.manual) text = touchMode ? 'Manual: tap + Row' : 'Manual: press Space or Next row';
     else {
       const iv = interval();
       pct = Math.min(100, (state.elapsed / iv) * 100);
@@ -845,11 +863,15 @@
     const label = state.paused ? 'Resume' : 'Pause';
     for (const id of ['btnPause', 'hdrPause']) { $(id).disabled = !state.running; $(id).textContent = label; }
     for (const id of ['btnNext', 'keyNext']) $(id).disabled = !state.running || state.paused;
+    $('btnNext').textContent = rush() ? 'Skip' : 'Next row';
+    $('keyNext').textContent = rush() ? 'Skip' : '+ Row';
+    $('keyNext').setAttribute('aria-label', rush() ? 'skip this question' : 'add the next row now');
   }
 
   function startGame() {
     $('board').innerHTML = '';
-    Object.assign(state, { rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0, deck: [], lastType: '', run: 0, dealt: {} });
+    $('boardWrap').classList.toggle('rush', rush());
+    Object.assign(state, { timeLeft: RUSH_SECONDS, rows: [], score: 0, level: 1, cleared: 0, elapsed: 0, running: true, paused: false, activeId: 0, deck: [], lastType: '', run: 0, dealt: {} });
     $('overlay').hidden = true;
     best = loadBest();
     syncControls();
@@ -877,7 +899,7 @@
     syncControls();
     updateHud();
     const isBest = state.score > 0 && state.score >= best;
-    showOverlay('Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} rows cleared${isBest ? ' · New best!' : ''}${segValue('rowMix') === 'mixed' ? `\nRows dealt: ${state.dealt.b2d || 0} type-the-number · ${state.dealt.d2b || 0} flip-the-bits` : ''}`, 'Play again');
+    showOverlay(rush() ? "Time's up!" : 'Stack overflow!', `Score ${state.score} · Level ${state.level} · ${state.cleared} ${rush() ? 'correct' : 'rows cleared'}${isBest ? ' · New best!' : ''}${segValue('rowMix') === 'mixed' ? `\nRows dealt: ${state.dealt.b2d || 0} type-the-number · ${state.dealt.d2b || 0} flip-the-bits` : ''}`, 'Play again');
   }
 
   // ---------- loop ----------
@@ -885,7 +907,11 @@
   function loop(now) {
     const dt = Math.min((now - last) / 1000, 0.1);
     last = now;
-    if (state.running && !state.paused && !settings.manual) {
+    if (state.running && !state.paused && rush()) {
+      state.timeLeft -= dt;
+      if (state.timeLeft <= 0) { state.timeLeft = 0; gameOver(); }
+      else if (state.timeLeft <= 10) updateHud();
+    } else if (state.running && !state.paused && !settings.manual) {
       state.elapsed += dt;
       if (state.elapsed >= interval()) spawnRow();
     }
@@ -914,6 +940,8 @@
     $('accelRow').classList.toggle('disabled', settings.manual);
     $('rngSpeed').disabled = settings.manual;
     $('chkAccel').disabled = settings.manual;
+    for (const id of ['speedRow', 'accelRow', 'manualRow']) $(id).hidden = rush();
+    $('rushNote').hidden = !rush();
   }
   for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; applySettingsUI(); saveSettings(); });
   $('chkGuides').addEventListener('change', (e) => { settings.guides = e.target.checked; applyGuides(); saveSettings(); });
@@ -935,7 +963,7 @@
     $('sideSettings').appendChild($('moreSettings'));
     buildGuides();
     buildKeypad();
-    $('gameTag').innerHTML = `<b>${DIFF_NAMES[segValue('difficulty')]}</b> · ${MIX_NAMES[segValue('rowMix')]}`;
+    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${DIFF_NAMES[segValue('difficulty')]} · ${MIX_NAMES[segValue('rowMix')]}`;
     if (!pushedGame) { try { history.pushState({ screen: 'game' }, ''); pushedGame = true; } catch {} }
     window.scrollTo(0, 0);
     fitBoard();
