@@ -446,6 +446,9 @@
   .fc-q .pw .blank.exp { font-size: max(.6em, 22px); min-width: 2.4ch; height: 1.45em; margin: -.2em 0 0 .12em; }
   .fc-q .word { font: 400 max(.45em, 15px)/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
   .blank.wide { min-width: 5.8ch; }
+  .blank.wide.six { min-width: 6.8ch; }
+  .fc-q .code { white-space: nowrap; }
+  .fc-q .ox { color: var(--muted); }
   /* Bit Gym hex: 0x in front of a hex number, binary in groups of 4, and 4 or 16 bit boxes */
   .fc-q .hx { display: inline-flex; align-items: center; }
   .fc-q .ox { color: var(--muted); font-size: .7em; margin-right: .08em; letter-spacing: 0; }
@@ -458,6 +461,11 @@
   .strip-labels.second { margin-top: 6px; }
   .pg-double.six { grid-template-columns: repeat(6, 1fr); }
   .pg-double.four { grid-template-columns: repeat(4, 1fr); }
+  .pg-double.five { grid-template-columns: repeat(5, 1fr); }
+  .pg-double.five span { font-size: 11px; letter-spacing: -.04em; white-space: nowrap; }
+  .pg code { font: inherit; color: var(--accent); white-space: nowrap; }
+  .pg-rows.code div { grid-template-columns: 5.4em 1fr auto; }
+  .pg-rows.code span:first-child { white-space: nowrap; }
   .pg-double.six b, .pg-double.four b { font-size: 14px; }
   /* Bit Power: "How powers work" pages */
   .guide-open { width: 100%; min-height: 44px; }
@@ -499,7 +507,7 @@
       <div class="choices" role="group" aria-labelledby="gameLabel" id="gamePick">
         <button type="button" class="choice" data-game="stack"><b>Bit Stack</b><small>Convert numbers between binary, decimal and hex. Three modes: Stack, Rush and Drop.</small></button>
         <button type="button" class="choice" data-game="sums"><b>Bit Gym</b><small>Flashcards for binary and hex: add up place values, like 128 + 64 = ?, or read hex, like 0xC8 = ?.</small></button>
-        <button type="button" class="choice" data-game="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?, plus the powers of 16. New powers are added a few at a time.</small></button>
+        <button type="button" class="choice" data-game="powers"><b>Bit Power</b><small>Flashcards for the powers of 2 (2¹⁰ = ? and 1024 = 2^?) and the powers of 16 (16³ = ? and 0x1000 = ?). New powers are added a few at a time.</small></button>
       </div>
     </div>
 
@@ -520,6 +528,15 @@
         <button type="button" class="btn" data-value="hex">Hex</button>
       </div>
       <div class="level-note" id="sumBaseNote"></div>
+    </div>
+
+    <div class="card" id="powBaseCard" hidden>
+      <h3 id="powBaseLabel">Powers of</h3>
+      <div class="seg" role="group" aria-labelledby="powBaseLabel" data-setting="powBase">
+        <button type="button" class="btn" data-value="2">Powers of 2</button>
+        <button type="button" class="btn" data-value="16">Powers of 16</button>
+      </div>
+      <div class="level-note" id="powBaseNote"></div>
     </div>
 
     <div class="card" id="sumsCard" hidden>
@@ -607,7 +624,19 @@
             <button type="button" class="btn chip" data-kind="max">Biggest in n bits</button>
             <button type="button" class="btn chip" data-kind="half">Halve and double</button>
             <button type="button" class="btn chip" data-kind="rule">Power rules</button>
-            <button type="button" class="btn chip" data-kind="p16">Powers of 16</button>
+          </div>
+        </div>
+        <div class="setting stacked" id="pow16KindsRow">
+          <span id="pow16KindsLabel">Card types<small id="pow16KindsNote">Tap to include or leave out.</small></span>
+          <div class="chips" role="group" aria-labelledby="pow16KindsLabel" id="pow16Kinds">
+            <button type="button" class="btn chip" data-kind="val">Power to number</button>
+            <button type="button" class="btn chip" data-kind="exp">Number to power</button>
+            <button type="button" class="btn chip" data-kind="two">Link to 2s</button>
+            <button type="button" class="btn chip" data-kind="hexl">Hex link</button>
+            <button type="button" class="btn chip" data-kind="max">Biggest in n hex digits</button>
+            <button type="button" class="btn chip" data-kind="mul">Times and divide by 16</button>
+            <button type="button" class="btn chip" data-kind="shift">Shift link</button>
+            <button type="button" class="btn chip" data-kind="rule">Power rules</button>
           </div>
         </div>
         <div class="setting stacked" id="hexKindsRow">
@@ -748,7 +777,6 @@
         <li><b>Biggest in n bits:</b> 2⁸ − 1 → 255</li>
         <li><b>Halve and double:</b> half of 2⁵ → 16</li>
         <li><b>Power rules</b> (Classic): 8 × 32 = 2³⁺⁵ = 2⁸</li>
-        <li><b>Powers of 16:</b> 16² = ? → 256, and 16² = 2^? → 8. These are what the places in a hex number are worth.</li>
       </ul>
       <p>Miss one and the card shows the working, then comes back later.</p>
     </div>
@@ -756,6 +784,75 @@
     <div class="pg-nav">
       <button type="button" class="btn" id="pgBack">Skip</button>
       <button type="button" class="btn primary" id="pgNext">Next</button>
+    </div>
+  </section>
+
+  <section class="menu pg" id="p16Guide" aria-labelledby="xgTitle" hidden>
+    <header>
+      <h1 id="xgTitle">Bit<span>Power</span></h1>
+      <div class="tagline" id="xgStep">1 of 4</div>
+    </header>
+
+    <div class="card pg-page" data-page="0">
+      <h3>What a power of 16 is</h3>
+      <p>The small raised number tells you <b>how many 16s to multiply together</b>.</p>
+      <div class="pg-rows">
+        <div><span>16¹</span><span>16</span><b>16</b></div>
+        <div><span>16²</span><span>16 × 16</span><b>256</b></div>
+        <div><span>16³</span><span>16 × 16 × 16</span><b>4096</b></div>
+        <div><span>16⁴</span><span>16 × 16 × 16 × 16</span><b>65,536</b></div>
+      </div>
+      <p>It is not 16 times the number: 16² is 256, not 32.</p>
+      <p><b>16⁰ = 1.</b> There are no 16s yet, so you are still at 1.</p>
+    </div>
+
+    <div class="card pg-page" data-page="1" hidden>
+      <h3>Times 16 each step</h3>
+      <p>Each power is <b>16 times the one before</b>. These are what the places in a hex number are worth.</p>
+      <div class="pg-double five" aria-label="In hex, 0x1 is 1, 0x10 is 16, 0x100 is 256, 0x1000 is 4096 and 0x1 0000 is 65,536">
+        <span>0x1</span><span>0x10</span><span>0x100</span><span>0x1000</span><span>0x1 0000</span>
+        <b>1</b><b>16</b><b>256</b><b>4096</b><b>65,536</b>
+      </div>
+      <p>So in hex a power of 16 is always <b>a 1 followed by zeros</b>. Count the zeros and you have the power: 0x1000 has 3 zeros, so it is 16³.</p>
+      <p>One hex digit is 4 bits, because <b>16 = 2⁴</b>. So every step of 16 is 4 more bits: 16² = 2⁸, 16³ = 2¹², 16⁴ = 2¹⁶.</p>
+      <p id="xgMore"></p>
+    </div>
+
+    <div class="card pg-page" data-page="2" hidden>
+      <h3>Powers in C code</h3>
+      <p>On paper people type 2^3 to mean 2³. <b>C does not read it that way.</b> In C, <code>^</code> is a different tool called XOR, so:</p>
+      <div class="pg-rows">
+        <div><span>2^3</span><span>in C</span><b>1, not 8</b></div>
+        <div><span>16^2</span><span>in C</span><b>18, not 256</b></div>
+      </div>
+      <p>C writes a power of 2 as a <b>shift</b>. <code>1 &lt;&lt; n</code> slides a 1 to the left n places, and each place doubles it. So <code>1 &lt;&lt; n</code> is 2ⁿ.</p>
+      <div class="pg-rows code">
+        <div><span>1 &lt;&lt; 4</span><span>0x10</span><b>16</b></div>
+        <div><span>1 &lt;&lt; 8</span><span>0x100</span><b>256</b></div>
+        <div><span>1 &lt;&lt; 12</span><span>0x1000</span><b>4096</b></div>
+      </div>
+      <p>Every 4 places adds one zero in hex. That is the Shift link card.</p>
+    </div>
+
+    <div class="card pg-page" data-page="3" hidden>
+      <h3>What the cards ask</h3>
+      <ul class="pg-list">
+        <li><b>Power to number:</b> 16³ = ? → 4096</li>
+        <li><b>Number to power:</b> how many 16s make 4096? Type it in the raised box:
+          <span class="fc-q pg-sample" aria-hidden="true"><span>4096</span><span class="op">=</span><span class="pw">16<span class="blank exp">3</span></span></span></li>
+        <li><b>Link to 2s:</b> 16³ = 2^? → 12</li>
+        <li><b>Hex link:</b> 0x1000 = ? → 4096</li>
+        <li><b>Biggest in n hex digits:</b> 16² − 1 → 255, which is 0xFF</li>
+        <li><b>Times and divide by 16:</b> 16 × 256 → 4096</li>
+        <li><b>Shift link</b> (Pro and Classic): 1 &lt;&lt; 12 = 0x? → 1000</li>
+        <li><b>Power rules</b> (Classic): 16 × 256 = 16¹⁺² = 16³</li>
+      </ul>
+      <p>Miss one and the card shows the working, then comes back later.</p>
+    </div>
+
+    <div class="pg-nav">
+      <button type="button" class="btn" id="xgBack">Skip</button>
+      <button type="button" class="btn primary" id="xgNext">Next</button>
     </div>
   </section>
 
@@ -882,11 +979,11 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'], stackMode: 'stack', sumBase: 'bin', hexTable: 'all', hexTableMax: '15', hexKinds: ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'] };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule'], powBase: '2', pow16Kinds: ['val', 'exp', 'two', 'hexl', 'max', 'mul', 'shift', 'rule'], stackMode: 'stack', sumBase: 'bin', hexTable: 'all', hexTableMax: '15', hexKinds: ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'] };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { sumBase: ['bin', 'hex'], hexTable: ['all', '16', '256', '4096'], hexTableMax: ['5', '10', '15'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key', 'letters'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { powBase: ['2', '16'], sumBase: ['bin', 'hex'], hexTable: ['all', '16', '256', '4096'], hexTableMax: ['5', '10', '15'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key', 'letters'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -907,9 +1004,10 @@
   const hx = () => gymMode() && segValue('sumBase') === 'hex';
   const gym = () => gymMode() && !hx();
   const pow = () => segValue('mode') === 'powers';
+  const p16 = () => pow() && segValue('powBase') === '16'; // Bit Power has two sides too: powers of 2, and powers of 16
   const alt = () => pow() || hx(); // cards built from a fact plus a spec, with their own renderer
   const sums = () => gymMode() || pow();
-  const modeName = () => (hx() ? 'Bit Gym · Hex' : MODE_NAMES[segValue('mode')]);
+  const modeName = () => (hx() ? 'Bit Gym · Hex' : p16() ? 'Bit Power · 16s' : MODE_NAMES[segValue('mode')]);
   let sumFocus = false; // a "Practise these" round: only the sums on the progress list, never timed
   const timedSums = () => sums() && !sumFocus && segValue('sumPlay') === 'timed';
   // Bit Gym: how many place values go on one card, and how often a card hides one of them.
@@ -959,9 +1057,10 @@
   if (!settings.sumKinds.length) settings.sumKinds = DEFAULTS.sumKinds.slice();
   if (!Array.isArray(settings.powKinds)) settings.powKinds = DEFAULTS.powKinds.slice();
   settings.powKinds = DEFAULTS.powKinds.filter((k) => settings.powKinds.includes(k));
-  if (!settings.pow16) { settings.pow16 = 1; if (!settings.powKinds.includes('p16')) settings.powKinds.push('p16'); } // older saves get the new card type switched on once
-  settings.powKinds = DEFAULTS.powKinds.filter((k) => settings.powKinds.includes(k));
   if (!settings.powKinds.length) settings.powKinds = DEFAULTS.powKinds.slice();
+  if (!Array.isArray(settings.pow16Kinds)) settings.pow16Kinds = DEFAULTS.pow16Kinds.slice();
+  settings.pow16Kinds = DEFAULTS.pow16Kinds.filter((k) => settings.pow16Kinds.includes(k));
+  if (!settings.pow16Kinds.length) settings.pow16Kinds = DEFAULTS.pow16Kinds.slice();
   if (!Array.isArray(settings.hexKinds)) settings.hexKinds = DEFAULTS.hexKinds.slice();
   settings.hexKinds = DEFAULTS.hexKinds.filter((k) => settings.hexKinds.includes(k));
   if (!settings.hexKinds.length) settings.hexKinds = DEFAULTS.hexKinds.slice();
@@ -974,7 +1073,7 @@
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : hx() ? 'hex' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? setKey() : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
+  const bestKey = () => (sums() ? `bitstack.best.${p16() ? 'powers16' : pow() ? 'powers' : hx() ? 'hex' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? setKey() : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -1503,7 +1602,7 @@
   // Running totals from the left (128 + 64, 128 + 64 + 32 ...) and from the right (2 + 1, 4 + 2 + 1 ...).
   const KEY_RUNS = [...[2, 3, 4, 5, 6, 7, 8].map((n) => PLACES.slice(0, n)), ...[2, 3, 4, 5, 6, 7].map((n) => PLACES.slice(8 - n))];
   function allFacts() {
-    if (pow()) return Array.from({ length: powMax() + 1 }, (_, n) => powFact(n));
+    if (pow()) return powIds().map(powFact);
     if (hx()) return hexFacts();
     if (keySet()) return KEY_RUNS.map(sumFact);
     const diff = segValue('difficulty');
@@ -1513,6 +1612,7 @@
   }
   function factText(key) {
     if (key[0] === 'p') return powText(key);
+    if (key[0] === 'q') return p16Text(key);
     if (/^[dstuzk]/.test(key)) return hexFactText(key);
     if (key.startsWith('255-')) { const off = key.slice(4).split('-').map(Number); return `255 − ${off.join(' − ')} = ${255 - addUp(off)}`; }
     const t = key.split('+').map(Number);
@@ -1547,9 +1647,12 @@
   }
   let sumStats = loadStats(SUM_STATS_KEY, validKey);
   let powStats = loadStats(POW_STATS_KEY, (k) => /^p(\d|1[0-6])$/.test(k));
+  const P16_STATS_KEY = 'bitstack.powers16.stats'; // the powers of 16 side keeps its own: q0 ... q5 and q8
+  const P16_SEEN_KEY = 'bitstack.powers16.seen';   // powers past 16^2 that have had their "new power" card
+  let p16Stats = loadStats(P16_STATS_KEY, (k) => /^q[0-58]$/.test(k));
   const HEX_STATS_KEY = 'bitstack.hex.stats'; // and so does the hex side of Bit Gym
   let hexStats = loadStats(HEX_STATS_KEY, (k) => /^(d[0-9A-F]|[stu][1-9A-F]|z\d|k[0-9A-F]{2,4})$/.test(k));
-  const curStats = () => (pow() ? powStats : hx() ? hexStats : sumStats);
+  const curStats = () => (p16() ? p16Stats : pow() ? powStats : hx() ? hexStats : sumStats);
   // r right, w wrong, s rights in a row since the last miss, q last right answer was quick, t its time in tenths of a second
   const statOf = (key) => curStats()[key] || { r: 0, w: 0, s: 0, q: 0, t: 0 };
   const needsWork = (st) => st.w > 0 && st.s < 2;            // missed, and not yet right twice in a row since
@@ -1560,7 +1663,7 @@
     const all = curStats();
     const st = all[key] || (all[key] = { r: 0, w: 0, s: 0, q: 0, t: 0 });
     if (ok) { st.r++; st.s++; st.q = quick ? 1 : 0; st.t = Math.round(ms / 100); } else { st.w++; st.s = 0; st.q = 0; }
-    store.set(pow() ? POW_STATS_KEY : hx() ? HEX_STATS_KEY : SUM_STATS_KEY, JSON.stringify(all));
+    store.set(p16() ? P16_STATS_KEY : pow() ? POW_STATS_KEY : hx() ? HEX_STATS_KEY : SUM_STATS_KEY, JSON.stringify(all));
   }
   function newSumDeck() { // cards are taken from the end, so facts that need work go last here
     if (pow()) return newPowDeck();
@@ -1589,7 +1692,6 @@
   //   max   2^8 - 1 = ?                    or: the biggest number 8 bits can hold
   //   half  half of 2^11 = ?               or: double 2^9 = ?  (no stepping stone given)
   //   rule  8 x 32 = 2^?                   or: 4096 / 16 = 2^?  (Classic only)
-  //   p16   16^2 = ?                       or: 16^3 = 2^?  (2^0, 2^4, 2^8, 2^12 and 2^16: the hex place values)
   // Practice deals every power in play twice a round, two different ways.
   // Rookie has 2^0 to 2^8 from the start. Pro (to 2^12) and Classic (to 2^16)
   // start there too and add two new powers at a time, once every power in
@@ -1599,8 +1701,12 @@
   // working (2^12 = 2^10 x 2^2 = 1024 x 4 = 4096) and the card comes back.
   const POW_MAX = { rookie: 8, pro: 12, classic: 16 };
   const POW_BASE = 8; // 2^0 to 2^8: the place values from Bit Stack, plus 256
-  const POW_KINDS = ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'];
-  const POW_LABEL = { val: 'Power to number', exp: 'Number to power', bin: 'Binary link', max: 'Biggest in n bits', half: 'Halve and double', rule: 'Power rules', p16: 'Powers of 16', learn: 'New power' };
+  const POW_KINDS = ['val', 'exp', 'bin', 'max', 'half', 'rule'];
+  // The powers of 16 side (see further down): which powers each difficulty covers.
+  const P16_KS = { rookie: [0, 1, 2], pro: [0, 1, 2, 3, 4], classic: [0, 1, 2, 3, 4, 5, 8] };
+  const P16_BASE = 2;  // 16^0 to 16^2 are in play from the start
+  const P16_EXACT = 4; // powers up to this one are also learnt as numbers
+  const POW_LABEL = { val: 'Power to number', exp: 'Number to power', bin: 'Binary link', max: 'Biggest in n bits', half: 'Halve and double', rule: 'Power rules', learn: 'New power' };
   const POW_NOTES = {
     rookie: '2⁰ to 2⁸ (1 to 256): the powers behind the 8 bits, all from the start.',
     pro: 'Up to 2¹² (4096). Starts with 2⁰ to 2⁸, then adds two new powers at a time once you get the ones in play right twice in a row.',
@@ -1612,24 +1718,24 @@
   const fmt = (n) => (n >= 10000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(n));
   const ordinal = (k) => k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th');
   const powMax = () => POW_MAX[segValue('difficulty')];
-  const powFact = (n) => ({ key: 'p' + n, n, v: 2 ** n });
+  const powFact = (n) => (p16() ? { key: 'q' + n, n, v: 16 ** n } : { key: 'p' + n, n, v: 2 ** n });
+  const powIds = () => (p16() ? P16_KS[segValue('difficulty')] : Array.from({ length: powMax() + 1 }, (_, n) => n)); // the powers a difficulty covers
+  const powBase = () => (p16() ? P16_BASE : POW_BASE);
   const powText = (key) => { const n = Number(key.slice(1)); return `2${sup(n)} = ${fmt(2 ** n)}`; };
-  const maxLen = (c) => (hx() ? (c && c.len) || 5 : !pow() ? 3 : c && (c.kind === 'exp' || c.kind === 'rule' || (c.kind === 'p16' && c.spec.exp)) ? 2 : 5);
-  let powSeen = new Set();
-  try { const a = JSON.parse(store.get(POW_SEEN_KEY) || '[]'); if (Array.isArray(a)) for (const n of a) if (Number.isInteger(n) && n > POW_BASE && n <= 16) powSeen.add(n); } catch {}
-  const saveSeen = () => store.set(POW_SEEN_KEY, JSON.stringify([...powSeen].sort((a, b) => a - b)));
+  const maxLen = (c) => (hx() || p16() ? (c && c.len) || 5 : !pow() ? 3 : c && (c.kind === 'exp' || c.kind === 'rule') ? 2 : 5);
+  const loadSeen = (storeKey, ok) => { const out = new Set(); try { const a = JSON.parse(store.get(storeKey) || '[]'); if (Array.isArray(a)) for (const n of a) if (Number.isInteger(n) && ok(n)) out.add(n); } catch {} return out; };
+  let powSeen2 = loadSeen(POW_SEEN_KEY, (n) => n > POW_BASE && n <= 16);
+  let powSeen16 = loadSeen(P16_SEEN_KEY, (n) => n > P16_BASE && P16_KS.classic.includes(n));
+  const powSeen = () => (p16() ? powSeen16 : powSeen2);
+  const saveSeen = () => store.set(p16() ? P16_SEEN_KEY : POW_SEEN_KEY, JSON.stringify([...powSeen()].sort((a, b) => a - b)));
   const learned = (st) => st.s >= 2; // right at least twice in a row, so not missed since
   // Powers in play: 2^0 to 2^8 always, plus any later power already introduced or answered (Timed deals them all).
   function powActive() {
-    const out = [];
-    for (let n = 0; n <= powMax(); n++) { const st = statOf('p' + n); if (n <= POW_BASE || powSeen.has(n) || st.r + st.w > 0) out.push(n); }
-    return out;
+    return powIds().filter((n) => { const st = statOf(powFact(n).key); return n <= powBase() || powSeen().has(n) || st.r + st.w > 0; });
   }
   function powLocked() {
     const on = new Set(powActive());
-    const out = [];
-    for (let n = 0; n <= powMax(); n++) if (!on.has(n)) out.push(n);
-    return out;
+    return powIds().filter((n) => !on.has(n));
   }
   function powSteps(n) { // how to get 2^n from powers you already know
     const v = 2 ** n;
@@ -1642,6 +1748,7 @@
     return `2${sup(n)} = 2¹⁰ × 2${sup(n - 10)} = 1024 × ${2 ** (n - 10)} = ${fmt(v)}`;
   }
   function powCardText(c) { // the working, shown after a miss or a skip
+    if (p16()) return p16CardText(c);
     const n = c.fact.n, v = c.fact.v, sp = c.spec || {};
     if (c.kind === 'bin') return sp.pos ? `Bits are counted from 0 on the right, so the ${ordinal(n + 1)} bit is 2${sup(n)} = ${fmt(v)}` : `A 1 followed by ${n} zeros is 2${sup(n)} = ${fmt(v)}`;
     if (c.kind === 'max') return `2${sup(n)} − 1 = ${fmt(v)} − 1 = ${fmt(v - 1)}, which is ${n} ${n === 1 ? 'one' : 'ones'} in binary`;
@@ -1649,22 +1756,19 @@
     if (c.kind === 'rule') return sp.op === 'x'
       ? `${fmt(2 ** sp.a)} × ${fmt(2 ** sp.b)} = 2${sup(sp.a)} × 2${sup(sp.b)} = 2${sup(sp.a)}⁺${sup(sp.b)} = 2${sup(n)}`
       : `${fmt(2 ** sp.a)} ÷ ${fmt(2 ** sp.b)} = 2${sup(sp.a)} ÷ 2${sup(sp.b)} = 2${sup(sp.a)}⁻${sup(sp.b)} = 2${sup(n)}`;
-    if (c.kind === 'p16') {
-      const k = n / 4;
-      if (sp.exp) return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(n)} = ${fmt(v)}`;
-      return k === 0 ? '16⁰ = 1: no 16s multiplied together leaves 1, the 1s place in hex' : k === 1 ? '16¹ = 16, the 16s place in hex' : `16${sup(k)} = ${Array(k).fill(16).join(' × ')} = ${fmt(v)}, the ${ordinal(k + 1)} place from the right in hex`;
-    }
     return powSteps(n) + (POW_ANCHOR[n] && n !== 10 ? ` · ${POW_ANCHOR[n]}` : '');
   }
+  const powKindList = () => (p16() ? settings.pow16Kinds : settings.powKinds);
   function powKindsFor(n) { // the chosen card types that make sense for 2^n at this difficulty
+    if (p16()) return p16KindsFor(n);
     const M = powMax();
-    const ok = { val: true, exp: true, bin: true, max: n >= 1, half: n + 1 <= M || n >= 1, rule: segValue('difficulty') === 'classic' && (n >= 2 || (n >= 1 && n + 1 <= M)), p16: n % 4 === 0 };
+    const ok = { val: true, exp: true, bin: true, max: n >= 1, half: n + 1 <= M || n >= 1, rule: segValue('difficulty') === 'classic' && (n >= 2 || (n >= 1 && n + 1 <= M)) };
     return settings.powKinds.filter((k) => ok[k]);
   }
   function nextPowKind(n) { // each pass through the bag asks every chosen type once; the same power is not asked the same way twice running
     const can = powKindsFor(n);
-    if (!can.length) return 'val';
-    if (!state.kindBag || !state.kindBag.length) state.kindBag = shuffle(settings.powKinds.slice());
+    if (!can.length) return p16() && n > P16_EXACT ? 'two' : 'val';
+    if (!state.kindBag || !state.kindBag.length) state.kindBag = shuffle(powKindList().slice());
     const not = state.powLast[n];
     let i = state.kindBag.findIndex((k) => can.includes(k) && (k !== not || can.length === 1));
     if (i >= 0) return state.kindBag.splice(i, 1)[0];
@@ -1675,6 +1779,7 @@
   function makePowCard(item) {
     const f = item.fact, n = f.n, M = powMax();
     if (item.learn) return { fact: f, kind: 'learn', stage: -1, answer: null, target: 0 };
+    if (p16()) return makeP16Card(item);
     const keep = item.kind && item.spec && settings.powKinds.includes(item.kind) && powKindsFor(n).includes(item.kind); // a card that comes back is asked the same way
     const kind = keep ? item.kind : nextPowKind(n);
     state.powLast[n] = kind;
@@ -1683,7 +1788,6 @@
       const coin = Math.random() < 0.5;
       if (kind === 'bin') spec = { pos: n === 0 || coin };
       else if (kind === 'max') spec = { words: coin };
-      else if (kind === 'p16') spec = { exp: n > 0 && coin };
       else if (kind === 'half') { const canHalf = n + 1 <= M, canDouble = n >= 1; spec = { half: canHalf && (!canDouble || coin) }; }
       else if (kind === 'rule') {
         const canMul = n >= 2, canDiv = n >= 1 && n + 1 <= M;
@@ -1691,24 +1795,28 @@
         else { const b = 1 + Math.floor(Math.random() * (M - n)); spec = { op: '/', a: n + b, b }; }
       }
     }
-    const answer = kind === 'exp' || kind === 'rule' || (kind === 'p16' && spec.exp) ? n : kind === 'max' ? f.v - 1 : f.v;
-    const extra = { val: 0, exp: 0, bin: 1000, max: 1000, half: 1000, rule: 2000, p16: 1000 }[kind]; // a second more for each extra step
+    const answer = kind === 'exp' || kind === 'rule' ? n : kind === 'max' ? f.v - 1 : f.v;
+    const extra = { val: 0, exp: 0, bin: 1000, max: 1000, half: 1000, rule: 2000 }[kind]; // a second more for each extra step
     const target = Math.min(6000, QUICK_MS + 1000 * Math.max(0, String(answer).length - 3) + extra); // and for typing 4 or 5 digits
     return { fact: f, kind, spec, stage: item.stage, answer, target };
   }
   function newPowDeck() { // two passes over the powers in play; in each, the ones that need work are dealt first
-    const ns = timedSums() ? Array.from({ length: powMax() + 1 }, (_, i) => i) : powActive();
+    const ns = timedSums() ? powIds() : powActive();
     const facts = ns.map(powFact);
     const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
-    const first = pass(), second = pass(); // cards are taken from the end
-    if (second.length > 1 && second[second.length - 1].n === first[0].n) [second[0], second[second.length - 1]] = [second[second.length - 1], second[0]];
-    return [...second, ...first];
+    let deck = pass(); // cards are taken from the end
+    for (let i = 1; i < (p16() ? 4 : 2); i++) { // the few powers of 16 go round four times
+      const next = pass();
+      if (next.length > 1 && next[next.length - 1].n === deck[0].n) [next[0], next[next.length - 1]] = [next[next.length - 1], next[0]];
+      deck = [...next, ...deck];
+    }
+    return deck;
   }
   function maybeUnlock() { // Practice on Pro and Classic: two new powers once the ones in play are all answered right
     if (!pow() || !state.running || timedSums() || sumFocus || state.learnQueue.length) return;
     const locked = powLocked();
-    if (!locked.length || !powActive().every((n) => learned(statOf('p' + n)))) return;
-    for (const n of locked.slice(0, 2)) state.learnQueue.push({ fact: powFact(n), learn: true, stage: -1 });
+    if (!locked.length || !powActive().every((n) => learned(statOf(powFact(n).key)))) return;
+    for (const n of locked.slice(0, p16() ? 1 : 2)) state.learnQueue.push({ fact: powFact(n), learn: true, stage: -1 });
   }
   function learnDone() { // the "new power" card has been read: test it a few cards from now, and again later
     const c = state.card;
@@ -1730,7 +1838,7 @@
     fc.classList.remove('right', 'wrong', 'in');
     fc.classList.toggle('learn', c.kind === 'learn'); // the power itself first, then the notes and Got it
     if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
-    $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + POW_LABEL[c.kind];
+    $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + (p16() ? P16_LABEL : POW_LABEL)[c.kind];
     renderStrip(false);
     const ask = $('fcAsk');
     ask.textContent = '';
@@ -1769,13 +1877,30 @@
     const answerBox = (label) => blank(q, label, 'wide');
     const words = (text) => { ask.hidden = false; ask.append(text); };
     if (c.kind === 'learn') {
-      power(n); add('op', '='); add('', fmt(f.v));
       ask.hidden = false;
       const line = (text) => { const s = document.createElement('small'); s.textContent = text; ask.appendChild(s); };
-      ask.append(`Double 2${sup(n - 1)} (${fmt(f.v / 2)}) to get ${fmt(f.v)}.`);
-      if (n > 10) line(powSteps(n));
-      line(`In binary: a 1 followed by ${n} zeros.`);
-      if (POW_ANCHOR[n]) line(`2${sup(n)} is ${POW_ANCHOR[n]}.`);
+      if (p16()) {
+        power(n, '16'); add('op', '=');
+        if (n <= P16_EXACT) {
+          add('', fmt(f.v));
+          ask.append(`16 times 16${sup(n - 1)} (${fmt(f.v / 16)}) is ${fmt(f.v)}.`);
+          line(`In hex: ${hex1(n)}, a 1 followed by ${n} zeros.`);
+          line(`It is also 2${sup(4 * n)}, because each 16 is four 2s.`);
+          line(`${P16_ANCHOR[n]}.`);
+        } else {
+          power(4 * n);
+          ask.append(`Each 16 is four 2s, so 16${sup(n)} is 2 to the 4 × ${n} = 2${sup(4 * n)}.`);
+          line(`In hex: ${hex1(n)}, a 1 followed by ${n} zeros.`);
+          line(`${P16_ANCHOR[n]}.`);
+          line('The cards only ask for the power, never the long number.');
+        }
+      } else {
+        power(n); add('op', '='); add('', fmt(f.v));
+        ask.append(`Double 2${sup(n - 1)} (${fmt(f.v / 2)}) to get ${fmt(f.v)}.`);
+        if (n > 10) line(powSteps(n));
+        line(`In binary: a 1 followed by ${n} zeros.`);
+        if (POW_ANCHOR[n]) line(`2${sup(n)} is ${POW_ANCHOR[n]}.`);
+      }
       line('It comes up again in a few cards.');
       const go = document.createElement('button');
       go.type = 'button';
@@ -1783,7 +1908,8 @@
       go.textContent = 'Got it';
       go.addEventListener('click', learnDone);
       ask.appendChild(go);
-    } else if (c.kind === 'val') { power(n); add('op', '='); answerBox('the number'); }
+    } else if (p16()) renderP16Q(c, { add, power, answerBox, words, blank, q });
+    else if (c.kind === 'val') { power(n); add('op', '='); answerBox('the number'); }
     else if (c.kind === 'exp') { add('', fmt(f.v)); add('op', '='); power(null); }
     else if (c.kind === 'bin') {
       words(sp.pos ? `What is the ${ordinal(n + 1)} bit from the right worth?` : `In binary, a 1 followed by ${n} ${n === 1 ? 'zero' : 'zeros'} is worth?`);
@@ -1793,9 +1919,6 @@
       else { power(n); add('op', '−'); add('', '1'); add('op', '='); answerBox('the number'); }
     } else if (c.kind === 'half') {
       add('word', sp.half ? 'half of' : 'double'); power(sp.half ? n + 1 : n - 1); add('op', '='); answerBox('the number');
-    } else if (c.kind === 'p16') {
-      power(n / 4, '16'); add('op', '=');
-      if (sp.exp) power(null); else answerBox('the number');
     } else if (c.kind === 'rule') {
       add('', fmt(2 ** sp.a)); add('op', sp.op === 'x' ? '×' : '÷'); add('', fmt(2 ** sp.b)); add('op', '='); power(null);
     }
@@ -1803,6 +1926,132 @@
     note.classList.toggle('good', !!state.noteNext);
     note.textContent = c.kind === 'learn' ? '' : state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
     if (fresh) state.noteNext = '';
+  }
+
+  // ---------- Bit Power · Powers of 16 ----------
+  // The other side of Bit Power (settings.powBase), on the same code as the
+  // powers of 2: one fact per power (key q<k>), its own progress, "new power"
+  // cards and best scores. Rookie has 16^0 to 16^2, Pro adds 16^3 and 16^4,
+  // Classic adds 16^5 and 16^8 (20 and 32 bits). Exact numbers stop at
+  // 16^4 = 65,536: past that a card only ever asks for a power (16^5 = 2^?),
+  // which is how hex is read in C. Asked several ways (settings.pow16Kinds):
+  //   val    16^3 = ?                      power -> number
+  //   exp    4096 = 16^?                   number -> power
+  //   two    16^3 = 2^?                    each 16 is four 2s
+  //   hexl   0x1000 = ?                    or: the 4th hex digit from the right is worth ?
+  //   max    16^2 - 1 = ?                  or: the biggest number 2 hex digits can hold (0xFF)
+  //   mul    16 x 256 = ?                  or: 65,536 / 16 = ?
+  //   shift  1 << 12 = 0x?                 or: 0x1000 = 1 << ?   (Pro and Classic)
+  //   rule   16 x 256 = 16^?               or: 4096 / 16 = 16^?  (Classic only)
+  // With so few powers, a Practice round deals each one four times, and the
+  // same power never comes twice running. New powers are added one at a time.
+  const P16_KINDS = ['val', 'exp', 'two', 'hexl', 'max', 'mul', 'shift', 'rule'];
+  const P16_LABEL = { val: 'Power to number', exp: 'Number to power', two: 'Link to 2s', hexl: 'Hex link', max: 'Biggest in n hex digits', mul: 'Times and divide by 16', shift: 'Shift link', rule: 'Power rules', learn: 'New power' };
+  const P16_NOTES = {
+    rookie: '16⁰ to 16² (1, 16 and 256): what the places in a 2-digit hex number are built from.',
+    pro: 'Up to 16⁴ (65,536), plus Shift link cards like 1 << 12 = 0x?. Starts with 16⁰ to 16², then adds one new power at a time.',
+    classic: 'Adds 16⁵ and 16⁸ (20 and 32 bits), asked only as powers, plus power rules cards like 16 × 256 = 16^?.',
+  };
+  const P16_ANCHOR = {
+    3: '4096 bytes is 4 KB, the usual size of a page of memory',
+    4: '16 bits (a uint16_t in C) have 65,536 values, 0x0000 to 0xFFFF',
+    5: 'That is 1,048,576: about a million (1 MB)',
+    8: 'That is 4,294,967,296: about 4 billion. A 32-bit number (a uint32_t in C) has this many values, and the biggest is one less: 0xFFFF FFFF = 4,294,967,295',
+  };
+  const P16_TYPE = { 2: 'uint8_t', 4: 'uint16_t', 8: 'uint32_t' }; // the C type that is exactly this many hex digits
+  const hexGroups = (digits) => '0x' + digits.replace(/\B(?=(.{4})+$)/g, ' '); // long hex in groups of four: 0x1 0000 0000
+  const hex1 = (k) => hexGroups('1' + '0'.repeat(k));
+  const hexFs = (k) => hexGroups('F'.repeat(k));
+  const p16Text = (key) => { const k = Number(key.slice(1)); return k <= P16_EXACT ? `16${sup(k)} = ${fmt(16 ** k)}` : `16${sup(k)} = 2${sup(4 * k)}`; };
+  function p16Steps(k) { // how to get 16^k from powers you already know
+    if (k === 0) return '16⁰ = 1: no 16s multiplied together leaves 1, the 1s place in hex';
+    if (k === 1) return '16¹ = 16, the 16s place in hex';
+    if (k === 2) return '16² = 16 × 16 = 256';
+    if (k === 3) return '16³ = 16 × 16 × 16 = 256 × 16 = 4096';
+    if (k === 4) return '16⁴ = 16² × 16² = 256 × 256 = 65,536';
+    return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(4 * k)}`;
+  }
+  function p16CardText(c) { // the working, shown after a miss or a skip
+    const k = c.fact.n, v = c.fact.v, sp = c.spec || {};
+    const exact = k <= P16_EXACT;
+    if (c.kind === 'two') return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(4 * k)}${exact ? ` = ${fmt(v)}` : ''}`;
+    if (c.kind === 'hexl') {
+      if (sp.as === 'pos') return `Each hex place is worth 16 times the one to its right, starting from 1, so the ${ordinal(k + 1)} is 16${sup(k)} = ${fmt(v)}`;
+      if (sp.as === 'v') return `${hex1(k)} is a 1 followed by ${k} ${k === 1 ? 'zero' : 'zeros'}, so it is 16${sup(k)} = ${fmt(v)}`;
+      if (sp.as === 'p16') return `${hex1(k)} is a 1 followed by ${k} zeros, so it is 16${sup(k)}`;
+      return `${hex1(k)} is a 1 followed by ${k} zeros. Each hex digit is 4 bits, so it is 2 to the 4 × ${k}: 2${sup(4 * k)}`;
+    }
+    if (c.kind === 'max') {
+      const type = P16_TYPE[k] ? `, the biggest ${P16_TYPE[k]} in C` : '';
+      if (sp.bits) return `${hexFs(k)} is ${k} hex digits, and each one is 4 bits: ${k} × 4 = ${4 * k} bits${k === 8 ? '. It is 4,294,967,295, the biggest uint32_t in C' : ''}`;
+      return `16${sup(k)} − 1 = ${fmt(v)} − 1 = ${fmt(v - 1)}, which is ${hexFs(k)}${type}`;
+    }
+    if (c.kind === 'mul') return sp.div ? `${fmt(v * 16)} ÷ 16 = 16${sup(k + 1)} ÷ 16 = 16${sup(k)} = ${fmt(v)}` : `16 × ${fmt(v / 16)} = 16 × 16${sup(k - 1)} = 16${sup(k)} = ${fmt(v)}`;
+    if (c.kind === 'shift') return k === 0
+      ? '1 << 0 shifts nothing, so it is still 1: 0x1'
+      : sp.rev ? `${hex1(k)} has ${k} hex ${k === 1 ? 'zero' : 'zeros'}, and each one is 4 bits: ${k} × 4 = ${4 * k}, so it is 1 << ${4 * k}`
+        : `Every 4 places shifted adds one zero in hex. ${4 * k} ÷ 4 = ${k}, so 1 << ${4 * k} = ${hex1(k)} (16${sup(k)})`;
+    if (c.kind === 'rule') return sp.op === 'x'
+      ? `${fmt(16 ** sp.a)} × ${fmt(16 ** sp.b)} = 16${sup(sp.a)} × 16${sup(sp.b)} = 16${sup(sp.a)}⁺${sup(sp.b)} = 16${sup(k)}`
+      : `${fmt(16 ** sp.a)} ÷ ${fmt(16 ** sp.b)} = 16${sup(sp.a)} ÷ 16${sup(sp.b)} = 16${sup(sp.a)}⁻${sup(sp.b)} = 16${sup(k)}`;
+    return p16Steps(k) + (exact && P16_ANCHOR[k] ? ` · ${P16_ANCHOR[k]}` : '');
+  }
+  function p16KindsFor(k) { // the chosen card types that make sense for 16^k at this difficulty
+    const diff = segValue('difficulty'), exact = k <= P16_EXACT;
+    const up = exact && k + 1 <= P16_EXACT && P16_KS[diff].includes(k + 1); // 16^(k+1) is a number in play, so it can be divided down
+    const ok = { val: exact, exp: exact, two: true, hexl: true, max: k >= 1, mul: exact && (k >= 2 || (k === 1 && up)), shift: diff !== 'rookie' && k <= 5, rule: diff === 'classic' && (k >= 2 || (k === 1 && up)) };
+    return settings.pow16Kinds.filter((x) => ok[x]);
+  }
+  function makeP16Card(item) {
+    const f = item.fact, k = f.n, diff = segValue('difficulty'), exact = k <= P16_EXACT;
+    const keep = item.kind && item.spec && settings.pow16Kinds.includes(item.kind) && p16KindsFor(k).includes(item.kind); // a card that comes back is asked the same way
+    const kind = keep ? item.kind : nextPowKind(k);
+    state.powLast[k] = kind;
+    let spec = keep ? item.spec : {};
+    if (!keep) {
+      const coin = Math.random() < 0.5;
+      const up = exact && k + 1 <= P16_EXACT && P16_KS[diff].includes(k + 1);
+      if (kind === 'hexl') spec = { as: exact ? (k === 0 || coin ? 'pos' : 'v') : coin ? 'p2' : 'p16' };
+      else if (kind === 'max') spec = exact ? { words: coin } : { bits: true };
+      else if (kind === 'mul') spec = { div: up && (k < 2 || coin) };
+      else if (kind === 'shift') spec = { rev: coin };
+      else if (kind === 'rule') {
+        if (k >= 2 && (!(k >= 1 && up) || coin)) { const lo = Math.max(1, k - P16_EXACT), hi = Math.min(P16_EXACT, k - 1); const a = lo + Math.floor(Math.random() * (hi - lo + 1)); spec = { op: 'x', a, b: k - a }; } // both numbers stay 65,536 or under
+        else { const b = 1 + Math.floor(Math.random() * (P16_EXACT - k)); spec = { op: '/', a: k + b, b }; }
+      }
+    }
+    let answer = f.v, len = 5;
+    if (kind === 'exp' || kind === 'rule' || (kind === 'hexl' && spec.as === 'p16')) { answer = k; len = 2; }
+    else if (kind === 'two' || (kind === 'hexl' && spec.as === 'p2') || (kind === 'max' && spec.bits) || (kind === 'shift' && spec.rev)) { answer = 4 * k; len = 2; }
+    else if (kind === 'max') answer = f.v - 1;
+    else if (kind === 'shift') { answer = 10 ** k; len = 6; } // the hex digits, typed: a 1 and k zeros
+    const extra = { val: 0, exp: 0, two: 1000, hexl: 1000, max: 1000, mul: 1000, shift: 1000, rule: 2000 }[kind]; // a second more for each extra step
+    const target = Math.min(6000, QUICK_MS + 1000 * Math.max(0, String(answer).length - 3) + extra);
+    return { fact: f, kind, spec, stage: item.stage, answer, target, len };
+  }
+  function renderP16Q(c, { add, power, answerBox, words, blank, q }) { // the question, built with renderPowCard's own helpers
+    const k = c.fact.n, v = c.fact.v, sp = c.spec || {};
+    const eq = () => add('op', '=');
+    const hexBox = () => { const el = add('hx'); add('ox', '0x', el); blank(el, 'the hex digits', 'wide six'); };
+    if (c.kind === 'val') { power(k, '16'); eq(); answerBox('the number'); }
+    else if (c.kind === 'exp') { add('', fmt(v)); eq(); power(null, '16'); }
+    else if (c.kind === 'two') { power(k, '16'); eq(); power(null); }
+    else if (c.kind === 'hexl') {
+      if (sp.as === 'pos') { words(`In a hex number, what is the ${ordinal(k + 1)} digit from the right worth?`); answerBox('what it is worth'); }
+      else { add('code', hex1(k)); eq(); if (sp.as === 'v') answerBox('the number'); else power(null, sp.as === 'p16' ? '16' : '2'); }
+    } else if (c.kind === 'max') {
+      if (sp.bits) { words(`${hexFs(k)} is the biggest number that fits in how many bits?`); answerBox('how many bits'); }
+      else if (sp.words) { words(`What is the biggest number ${k} hex ${k === 1 ? 'digit' : 'digits'} can hold?${P16_TYPE[k] ? ` (A ${P16_TYPE[k]} in C.)` : ''}`); answerBox('the number'); }
+      else { power(k, '16'); add('op', '−'); add('', '1'); eq(); answerBox('the number'); }
+    } else if (c.kind === 'mul') {
+      if (sp.div) { add('', fmt(v * 16)); add('op', '÷'); add('', '16'); } else { add('', '16'); add('op', '×'); add('', fmt(v / 16)); }
+      eq(); answerBox('the number');
+    } else if (c.kind === 'shift') {
+      if (sp.rev) { add('code', hex1(k)); eq(); add('code', '1 <<'); answerBox('how many places'); }
+      else { add('code', `1 << ${4 * k}`); eq(); hexBox(); }
+    } else if (c.kind === 'rule') {
+      add('', fmt(16 ** sp.a)); add('op', sp.op === 'x' ? '×' : '÷'); add('', fmt(16 ** sp.b)); eq(); power(null, '16');
+    }
   }
 
   // ---------- Bit Gym · Hex ----------
@@ -2164,7 +2413,7 @@
     else if (state.retry.length) item = state.retry.shift(); // nothing new left, so bring one back early
     else if (timedSums()) { state.sumDeck = newSumDeck(); item = { fact: state.sumDeck.pop(), stage: -1 }; fromDeck = true; }
     else { roundDone(); return; }
-    if (hx() && !item.learn && state.card && state.card.fact.key === item.fact.key) { // hex decks can be tiny: not the same fact twice running while anything else is left
+    if ((hx() || p16()) && !item.learn && state.card && state.card.fact.key === item.fact.key) { // hex and powers of 16 decks can be tiny: not the same fact twice running while anything else is left
       const last = item.fact.key;
       const j = state.sumDeck.map((f) => f.key !== last).lastIndexOf(true);
       const k = state.retry.findIndex((r) => r.fact.key !== last);
@@ -2177,7 +2426,7 @@
     if (alt()) {
       if (hx() && !item.kind && item.stage < 0 && hexNew(item.fact)) item = { fact: item.fact, learn: true, stage: -1 }; // a letter's first time: show it before testing it
       const c = pow() ? makePowCard(item) : makeHexCard(item);
-      if (c.kind === 'learn') { if (pow()) { powSeen.add(c.fact.n); saveSeen(); } else { hexSeen.add(c.fact.x); saveHexSeen(); } } else if (c.stage < 0) state.dealt0++;
+      if (c.kind === 'learn') { if (pow()) { powSeen().add(c.fact.n); saveSeen(); } else { hexSeen.add(c.fact.x); saveHexSeen(); } } else if (c.stage < 0) state.dealt0++;
       setCard(c);
       return;
     }
@@ -2513,7 +2762,7 @@
     sumsHud();
     later(hold ? 1100 : 260);
   }
-  const shown = (c) => (typeof c.answer === 'number' && alt() ? fmt(c.answer) : c.answer); // big numbers get their comma
+  const shown = (c) => (p16() && c.kind === 'shift' && !c.spec.rev ? hex1(c.fact.n).slice(2) : typeof c.answer === 'number' && alt() ? fmt(c.answer) : c.answer); // big numbers get their comma
   function missCard(msg) { // a wrong answer, or a skip (no msg): show the answer, then bring it back later
     const c = state.card;
     state.reveal = true;
@@ -2523,14 +2772,14 @@
     state.missed.add(c.fact.key);
     again(c, RETRY_GAP, 0);
     if (c.kind === 'gap') renderCard(false);
-    else if (state.input) { state.input.maxLength = 6; state.input.value = shown(c); state.input.disabled = true; }
+    else if (state.input) { state.input.maxLength = 9; state.input.value = shown(c); state.input.disabled = true; }
     else if (state.blankEl) { state.blankEl.textContent = shown(c); state.blankEl.classList.remove('empty'); }
     $('fc').classList.add('wrong');
     renderStrip(true);
     $('fcNote').classList.remove('good');
     $('fcNote').textContent = `${msg || 'Skipped.'} ${cardText(c)} · it will come back`;
     sumsHud();
-    later(alt() && !timedSums() ? (hx() ? 4200 : 3200) : 1900); // Bit Power's working takes a moment longer to read
+    later(alt() && !timedSums() ? (hx() || p16() ? 4200 : 3200) : 1900); // Bit Power's working takes a moment longer to read
   }
   function skipCard() {
     if (!state.running || state.paused || state.reveal || !state.card) return;
@@ -2556,7 +2805,7 @@
   let progTab = 'missed', progAll = false, progSet = '';
   function renderProgress() {
     const all = allFacts();
-    const setId = (pow() ? 'powers.' : hx() ? 'hex.' : '') + (keySet() ? setKey() : segValue('difficulty'));
+    const setId = (p16() ? 'powers16.' : pow() ? 'powers.' : hx() ? 'hex.' : '') + (keySet() ? setKey() : segValue('difficulty'));
     const name = keySet() ? setName() : DIFF_NAMES[segValue('difficulty')];
     if (setId !== progSet) { progSet = setId; progAll = false; }
     const stats = all.map((f) => ({ key: f.key, st: statOf(f.key), lit: !hx() || hexChosen(f).length > 0 })); // hex: a card whose types are all switched off cannot be practised
@@ -2603,7 +2852,7 @@
     $('progNote').textContent = `Known means right and quick. Missed and slow ${unit}s are dealt first next time.`;
     $('progNote').hidden = !seen;
     $('progTabs').setAttribute('aria-label', `Which ${unit}s to list`);
-    $('progReset').hidden = !Object.keys(curStats()).length && !(pow() && powSeen.size) && !(hx() && hexSeen.size);
+    $('progReset').hidden = !Object.keys(curStats()).length && !(pow() && powSeen().size) && !(hx() && hexSeen.size);
   }
   for (const b of document.querySelectorAll('#progTabs .btn')) b.addEventListener('click', () => { progTab = b.dataset.tab; progAll = false; renderProgress(); });
   $('progMore').addEventListener('click', () => { progAll = !progAll; renderProgress(); });
@@ -2611,14 +2860,15 @@
   $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
     const btn = $('progReset');
     if (!resetArmed) {
-      btn.textContent = `Tap again to clear all ${pow() ? 'Bit Power' : hx() ? 'Bit Gym hex' : 'Bit Gym binary'} progress`;
+      btn.textContent = `Tap again to clear all ${p16() ? 'Bit Power 16s' : pow() ? 'Bit Power 2s' : hx() ? 'Bit Gym hex' : 'Bit Gym binary'} progress`;
       resetArmed = setTimeout(() => { resetArmed = 0; btn.textContent = 'Reset progress'; }, 4000);
       return;
     }
     clearTimeout(resetArmed);
     resetArmed = 0;
     btn.textContent = 'Reset progress';
-    if (pow()) { powStats = {}; store.set(POW_STATS_KEY, '{}'); powSeen = new Set(); saveSeen(); }
+    if (p16()) { p16Stats = {}; store.set(P16_STATS_KEY, '{}'); powSeen16 = new Set(); saveSeen(); }
+    else if (pow()) { powStats = {}; store.set(POW_STATS_KEY, '{}'); powSeen2 = new Set(); saveSeen(); }
     else if (hx()) { hexStats = {}; store.set(HEX_STATS_KEY, '{}'); hexSeen = new Set(); saveHexSeen(); }
     else { sumStats = {}; store.set(SUM_STATS_KEY, '{}'); }
     renderProgress();
@@ -2717,8 +2967,15 @@
     $('sumSetNote').textContent = az ? 'Only the six letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Asked both ways, over and over, until they stick.' : h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
     for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
-    $('powKindsRow').hidden = !pow();
+    const x = p16();
+    $('powBaseCard').hidden = !pow();
+    $('powBaseNote').textContent = x ? 'Only powers of 16: 1, 16, 256, 4096 and up. These are what the places in a hex number are worth.' : 'Only powers of 2: 1, 2, 4, 8 and up. These are what the bits in a binary number are worth.';
+    $('powKindsRow').hidden = !pow() || x;
+    $('pow16KindsRow').hidden = !x;
+    for (const b of document.querySelectorAll('#pow16Kinds .chip')) b.setAttribute('aria-pressed', String(settings.pow16Kinds.includes(b.dataset.kind)));
+    $('pow16KindsNote').textContent = { rookie: 'Tap to include or leave out. Shift link cards start on Pro, and Power rules cards on Classic.', pro: 'Tap to include or leave out. Power rules cards only come up on Classic.', classic: 'Tap to include or leave out. Cards are shared evenly between the types you pick.' }[segValue('difficulty')];
     $('powGuideBtn').hidden = !pow();
+    $('powGuideBtn').textContent = x ? 'How powers of 16 work' : 'How powers work';
     $('guidesRow').hidden = pow(); // no place values on Bit Power cards
     for (const b of document.querySelectorAll('#powKinds .chip')) b.setAttribute('aria-pressed', String(settings.powKinds.includes(b.dataset.kind)));
     $('powKindsNote').textContent = segValue('difficulty') === 'classic' ? 'Tap to include or leave out. Cards are shared evenly between the types you pick.' : 'Tap to include or leave out. Power rules cards only come up on Classic.';
@@ -2732,7 +2989,7 @@
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('chkBits').checked = settings.sumBits;
     for (const id of ['mixTypesRow', 'balanceRow']) $(id).hidden = s;
-    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
+    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = p16() ? P16_NOTES[segValue('difficulty')] : pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
     if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters, Hex and bits or Times tables in More settings.';
@@ -2795,6 +3052,15 @@
     const on = settings.powKinds.includes(k);
     if (on && settings.powKinds.length === 1) return; // keep at least one
     settings.powKinds = POW_KINDS.filter((x) => (x === k ? !on : settings.powKinds.includes(x)));
+    state.kindBag = [];
+    applySettingsUI();
+    saveSettings();
+  });
+  for (const b of document.querySelectorAll('#pow16Kinds .chip')) b.addEventListener('click', () => {
+    const k = b.dataset.kind;
+    const on = settings.pow16Kinds.includes(k);
+    if (on && settings.pow16Kinds.length === 1) return; // keep at least one
+    settings.pow16Kinds = P16_KINDS.filter((x) => (x === k ? !on : settings.pow16Kinds.includes(x)));
     state.kindBag = [];
     applySettingsUI();
     saveSettings();
@@ -2883,7 +3149,7 @@
   // Not timed, and it touches no scores or progress.
   const POW_INTRO_KEY = 'bitstack.powers.intro';
   const HEX_INTRO_KEY = 'bitstack.hex.intro'; // "How hex works" does the same for the hex side of Bit Gym
-  const GUIDES = { pow: { el: 'powGuide', pre: 'pg', seen: POW_INTRO_KEY }, hex: { el: 'hexGuide', pre: 'hg', seen: HEX_INTRO_KEY } };
+  const GUIDES = { pow: { el: 'powGuide', pre: 'pg', seen: POW_INTRO_KEY, pages: 3 }, p16: { el: 'p16Guide', pre: 'xg', seen: 'bitstack.powers16.intro', pages: 4 }, hex: { el: 'hexGuide', pre: 'hg', seen: HEX_INTRO_KEY, pages: 3 } };
   let pgWhich = 'pow', pgPage = 0, pgThenPlay = false;
   function showGuide(which, thenPlay) {
     pgWhich = which;
@@ -2891,6 +3157,7 @@
     pgPage = 0;
     const diff = segValue('difficulty');
     $('pgMore').textContent = diff === 'rookie' ? 'On Rookie, these are all the powers.' : `Bigger powers, up to 2${sup(POW_MAX[diff])}, come later, two at a time. Each one is shown on a "New power" card before it is tested.`;
+    $('xgMore').textContent = diff === 'rookie' ? 'Rookie stops at 16² = 256, which is one byte.' : diff === 'pro' ? 'Pro goes up to 16⁴ = 65,536. The two bigger ones are shown on a "New power" card before they are tested.' : 'Classic also has 16⁵ and 16⁸ (20 and 32 bits). For those the cards only ask for the power, never the long number.';
     $('hgMore').textContent = diff === 'rookie' ? 'Rookie sticks to single digits, 2-digit hex to and from bits, and the 16 times table. Converting with the 16s place starts on Pro, and the 256s and 4096s places on Classic.' : diff === 'pro' ? 'Pro converts with the 16s place. The 256s and 4096s places start on Classic.' : 'Classic uses all four places.';
     $('menu').hidden = true;
     $(GUIDES[which].el).hidden = false;
@@ -2900,22 +3167,22 @@
   function renderGuide() {
     const g = GUIDES[pgWhich];
     for (const el of $(g.el).querySelectorAll('.pg-page')) el.hidden = Number(el.dataset.page) !== pgPage;
-    $(g.pre + 'Step').textContent = `${pgPage + 1} of 3`;
+    $(g.pre + 'Step').textContent = `${pgPage + 1} of ${g.pages}`;
     $(g.pre + 'Back').textContent = pgPage ? 'Back' : pgThenPlay ? 'Skip' : 'Close';
-    $(g.pre + 'Next').textContent = pgPage < 2 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
+    $(g.pre + 'Next').textContent = pgPage < g.pages - 1 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
   }
   function closeGuide(play) {
     store.set(GUIDES[pgWhich].seen, '1');
     $(GUIDES[pgWhich].el).hidden = true;
     if (play) showGame(); else { $('menu').hidden = false; window.scrollTo(0, 0); }
   }
-  for (const pre of ['pg', 'hg']) {
+  for (const pre of ['pg', 'xg', 'hg']) {
     $(pre + 'Back').addEventListener('click', () => { if (pgPage) { pgPage--; renderGuide(); window.scrollTo(0, 0); } else closeGuide(pgThenPlay); });
-    $(pre + 'Next').addEventListener('click', () => { if (pgPage < 2) { pgPage++; renderGuide(); window.scrollTo(0, 0); } else closeGuide(pgThenPlay); });
+    $(pre + 'Next').addEventListener('click', () => { if (pgPage < GUIDES[pgWhich].pages - 1) { pgPage++; renderGuide(); window.scrollTo(0, 0); } else closeGuide(pgThenPlay); });
   }
-  $('powGuideBtn').addEventListener('click', () => showGuide('pow', false));
+  $('powGuideBtn').addEventListener('click', () => showGuide(p16() ? 'p16' : 'pow', false));
   $('hexGuideBtn').addEventListener('click', () => showGuide('hex', false));
-  const play = () => { const g = pow() ? 'pow' : hx() ? 'hex' : ''; if (g && !sumFocus && !store.get(GUIDES[g].seen)) showGuide(g, true); else showGame(); };
+  const play = () => { const g = p16() ? 'p16' : pow() ? 'pow' : hx() ? 'hex' : ''; if (g && !sumFocus && !store.get(GUIDES[g].seen)) showGuide(g, true); else showGame(); };
   $('btnPlay').addEventListener('click', () => { sumFocus = false; play(); });
   $('progPractise').addEventListener('click', () => { sumFocus = true; play(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
@@ -2956,6 +3223,16 @@
       if (kinds.includes('gap')) tips.push('<b>Fill the gap:</b> type the missing numbers in any order.');
       if (settings.sumBits && settings.sumTap) tips.push(`${kb('Click', 'Tap')} the bit boxes for the numbers in the sum. A wrong box counts as a miss.`);
       tips.push('Missed sums come back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.');
+      return tips;
+    }
+    if (p16()) {
+      const tips = [
+        timedSums() ? '<b>Timed:</b> answer as many as you can in 90 seconds.' : '<b>Practice:</b> no timer. Each power comes round four times, asked a different way.',
+        { rookie: '<b>Rookie</b> covers 16⁰ to 16²: 1, 16 and 256.', pro: '<b>Pro</b> covers 16⁰ to 16⁴: up to 65,536.', classic: '<b>Classic</b> covers 16⁰ to 16⁴, plus 16⁵ and 16⁸, which are only asked as powers (16⁵ = 2^?).' }[diff],
+      ];
+      if (!timedSums() && diff !== 'rookie') tips.push('You start with 16⁰ to 16². New powers are added one at a time once you get the ones in play right twice in a row.');
+      if (diff !== 'rookie' && settings.pow16Kinds.includes('shift')) tips.push('<b>Shift link:</b> for 1 &lt;&lt; 12 = 0x?, type the hex digits (1000). Every 4 places shifted is one more zero.');
+      tips.push('A miss shows the working, and the card comes back later.', 'You can type big answers with or without commas.', 'Forgotten what the small raised number means, or what &lt;&lt; does? Open <b>How powers of 16 work</b> on the menu.');
       return tips;
     }
     if (m === 'powers') {
