@@ -301,6 +301,7 @@
   .menu .seg { width: 100%; }
   .menu .seg .btn { flex: 1 1 0; }
   .level-note { margin-top: 8px; font-size: 12px; color: var(--muted); }
+  .level-note.warn { color: var(--accent); }
   .more summary { cursor: pointer; list-style: none; font-size: 13px; text-transform: uppercase; letter-spacing: .04em; color: var(--text); font-weight: 400; display: flex; gap: 10px; align-items: center; min-height: 24px; }
   .more summary::-webkit-details-marker { display: none; }
   .more summary::after { content: "+"; font-size: 20px; color: var(--text); margin-left: auto; }
@@ -1793,7 +1794,7 @@
   // worth 16 times the one to its right (1, 16, 256, 4096). A "fact" is one
   // small thing worth knowing by heart, and each card is built from one fact:
   //   d<X>  a hex digit: its number and its 4 bits        0xD = 13 = 1101
-  //   s<X>  the 16s table                                 0xC0 = 12 x 16 = 192
+  //   s<X>  the 16s table                                 16 x 12 = 192 (0xC0)
   //   t<X>  the 256s table (Classic)                      0x0C00 = 3072
   //   u<X>  the 4096s table (Classic)                     0xC000 = 49152
   //   z<n>  a size fact                                   16 bits = 4 hex digits
@@ -1801,7 +1802,7 @@
   // asked several ways (settings.hexKinds):
   //   num    0xD = ?   or   13 = 0x?            (A to F only)
   //   bits   tap the bits for 0xC8   or   1100 1000 = 0x?   (1, 2 or 4 digits)
-  //   tab    0xC0 = ?   or   192 = 0x?
+  //   tab    16 x 12 = ?   or   16 x ? = 192   (plain times tables, also for 256 and 4096)
   //   h2d    0xC8 = ?   (Classic: 0x1234 = ?)
   //   d2h    200 = 0x?  (Classic: one step at a time, "how many 256s fit in 564?")
   //   place  in 0x1C34, what is the C worth?
@@ -1816,8 +1817,8 @@
   const HEX_LABEL = { num: 'Letters', bits: 'Hex and bits', tab: 'Times tables', h2d: 'Hex to decimal', d2h: 'Decimal to hex', place: 'Place value', size: 'Sizes', learn: 'New letter' };
   const HEX_NOTES = {
     rookie: 'The 16 hex digits, 0 to F: the number each letter stands for, and its 4 bits. Also 2-digit hex to and from bits.',
-    pro: 'Adds the 16s table (0xC0 = 192), 2-digit hex to and from decimal, 4-digit hex to and from bits, and size cards (255 as 16 bits = 0x00FF).',
-    classic: 'Adds 16-bit values: the 256s and 4096s places, so 0x1234 = 4096 + 512 + 48 + 4. Decimal to hex goes one step at a time.',
+    pro: 'Adds the 16 times table (16 × 12 = 192), 2-digit hex to and from decimal, 4-digit hex to and from bits, and size cards (255 as 16 bits = 0x00FF).',
+    classic: 'Adds 16-bit values: the 256 and 4096 times tables and places, so 0x1234 = 4096 + 512 + 48 + 4. Decimal to hex goes one step at a time.',
   };
   const HEXD = '0123456789ABCDEF';
   const HEX_PV = { s: 16, t: 256, u: 4096 };
@@ -1856,11 +1857,9 @@
   const hexKindsFor = (f) => (f.t === 'd' ? (f.x >= 10 ? ['num', 'bits'] : ['bits']) : f.t === 'z' ? ['size'] : f.t === 'k' ? ['h2d', 'd2h'] : ['tab', 'h2d', 'd2h', 'place']);
   // The ways this fact may be asked: the chosen card types (Key numbers ask letters as numbers, and landmarks both ways).
   const hexChosen = (f) => (keySet() ? (f.t === 'd' ? ['num'] : hexKindsFor(f)) : hexKindsFor(f).filter((k) => settings.hexKinds.includes(k)));
-  function hexDeckFacts() { // facts with no chosen card type sit out, unless that would leave nothing
-    const all = hexFacts();
-    const on = all.filter((f) => hexChosen(f).length);
-    return on.length ? on : all;
-  }
+  // Only the card types that are lit are ever dealt: a fact with no lit type sits out. That can leave
+  // nothing (only Times tables lit, on Rookie), and then the menu says so and Start is off.
+  const hexDeckFacts = () => hexFacts().filter((f) => hexChosen(f).length);
   function newHexDeck() { // facts that need work are dealt first (cards are taken from the end); short decks go round twice
     const facts = hexDeckFacts();
     const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
@@ -1877,7 +1876,7 @@
     if (f.t === 'd') return f.x >= 10 ? `0x${HEXD[f.x]} = ${f.x} = ${nib(f.x)}` : `0x${HEXD[f.x]} = ${nib(f.x)}`;
     if (f.t === 'z') return HEX_SIZES[f.i].short;
     if (f.t === 'k') return `0x${f.hex} = ${fmt(f.v)}`;
-    return `0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)} = ${fmt(f.x * HEX_PV[f.t])}`;
+    return `${HEX_PV[f.t]} × ${f.x} = ${fmt(f.x * HEX_PV[f.t])} (0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)})`;
   }
   function hexExpand(digs) { // 0x1234 = 1 × 4096 + 2 × 256 + 3 × 16 + 4 = 4096 + 512 + 48 + 4 = 4660
     const n = digs.length;
@@ -1897,14 +1896,14 @@
     }
     if (c.kind === 'size') return HEX_SIZES[f.i].pad ? `16 bits need 4 hex digits, so zeros go in front: 0x${c.answer}` : HEX_SIZES[f.i].why;
     if (c.kind === 'place') return `The ${HEXD[f.x]} is in the ${HEX_PV[f.t]}s place: ${f.x} × ${HEX_PV[f.t]} = ${fmt(f.x * HEX_PV[f.t])}`;
-    if (c.kind === 'tab') return hexExpand(hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4));
+    if (c.kind === 'tab') return `${HEX_PV[f.t]} × ${f.x} = ${fmt(f.x * HEX_PV[f.t])}. In hex that is 0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)}`;
     if (c.kind === 'h2d') return hexExpand(f.t === 'k' ? f.hex : sp.digs);
     if (sp.step) { // d2h on Classic: one digit of the answer
       const pv = HEX_PV[f.t], rem = sp.n - f.x * pv;
       return `${f.x} × ${pv} = ${fmt(f.x * pv)} fits in ${fmt(sp.n)}${f.x < 15 ? ` (${f.x + 1} × ${pv} = ${fmt((f.x + 1) * pv)} is too big)` : ''}, so that digit is ${HEXD[f.x]}, with ${fmt(rem)} left over`;
     }
     const digs = c.answer;
-    if (f.t === 's') { const hi = sp.v >> 4, lo = sp.v & 15; const letters = [hi, lo].filter((x, i, a) => x >= 10 && a.indexOf(x) === i).map((x) => `${x} is ${HEXD[x]}`).join(' and '); return `${hi} × 16 = ${hi * 16} fits in ${sp.v}, with ${lo} left over${letters ? `. ${letters}` : ''}, so ${sp.v} = 0x${digs}`; }
+    if (f.t === 's') { const hi = sp.v >> 4, lo = sp.v & 15; const letters = [hi, lo].filter((x, i, a) => x >= 10 && a.indexOf(x) === i).map((x) => `${x} is ${HEXD[x]}`).join(' and '); return `${hi} × 16 = ${hi * 16} ${lo ? `fits in ${sp.v}, with ${lo} left over` : 'exactly, with nothing left over'}${letters ? `. ${letters}` : ''}, so ${sp.v} = 0x${digs}`; }
     return hexExpand(digs);
   }
   function nextHexKind(f, can) { // each pass through the bag asks every chosen type once; a fact is not asked the same way twice running
@@ -1926,18 +1925,20 @@
       digs[rnd(n)] = HEXD[f.x];
       return { digs: digs.join(''), x2b: coin && !(n === 1 && f.x === 0) }; // 0 has no bits to tap
     }
-    if (kind === 'tab') return { toDec: coin };
+    if (kind === 'tab') return { find: coin }; // 16 × ? = 192, or 16 × 12 = ?
     if (kind === 'size') return HEX_SIZES[f.i].pad ? { v: 1 + rnd(255) } : {};
     if (f.t === 'k') return {};
     if (kind === 'place' || kind === 'h2d') {
-      if (f.t === 's') return { digs: HEXD[f.x] + other() };
-      const full = kind === 'place' || Math.random() < 0.25; // h2d: mostly this place and one other, sometimes all four
+      const r = Math.random();
+      const bare = kind === 'h2d' && r < 0.3; // h2d: sometimes this place alone (0xC0, 0x0300)
+      if (f.t === 's') return { digs: HEXD[f.x] + (bare ? '0' : other()) };
+      const full = kind === 'place' || r > 0.8; // mostly this place and one other, sometimes all four
       const digs = full ? [other(), other(), other(), other()] : ['0', '0', '0', '0'];
-      if (!full) digs[pick([0, 1, 2, 3].filter((i) => i !== HEX_POS[f.t]))] = other();
+      if (!full && !bare) digs[pick([0, 1, 2, 3].filter((i) => i !== HEX_POS[f.t]))] = other();
       digs[HEX_POS[f.t]] = HEXD[f.x];
       return { digs: digs.join('') };
     }
-    if (f.t === 's') return { v: f.x * 16 + 1 + rnd(15) }; // d2h, 2 digits
+    if (f.t === 's') return { v: f.x * 16 + (Math.random() < 0.3 ? 0 : 1 + rnd(15)) }; // d2h, 2 digits; sometimes a bare 16s number (192 = 0xC0)
     return { step: true, n: f.x * HEX_PV[f.t] + rnd(HEX_PV[f.t]) }; // d2h on a 16-bit value: one step of it
   }
   function hexAsk(f, kind, sp) { // how this card is answered: typed decimal, typed hex, or tapped bits
@@ -1951,8 +1952,8 @@
     }
     if (kind === 'size') { const z = HEX_SIZES[f.i]; return z.pad ? hex(hexStr(sp.v, 4), 5000, true) : typeof z.a === 'number' ? dec(z.a, 5000) : hex(z.a, 5000, z.exact); }
     if (f.t === 'k') return kind === 'h2d' ? dec(f.v, 4000) : hex(f.hex, 4000);
-    const pv = HEX_PV[f.t], wide = f.t === 's' ? 2 : 4, slow = { s: 0, t: 1000, u: 2000 }[f.t];
-    if (kind === 'tab') return sp.toDec ? dec(f.x * pv, 4000 + slow) : hex(hexStr(f.x * pv, wide), 4000 + slow);
+    const pv = HEX_PV[f.t], slow = { s: 0, t: 1000, u: 2000 }[f.t];
+    if (kind === 'tab') return dec(sp.find ? f.x : f.x * pv, 4000 + slow);
     if (kind === 'place') return dec(f.x * pv, 4000 + slow);
     if (kind === 'h2d') return dec(parseInt(sp.digs, 16), f.t === 's' ? 6000 : 4000 + 3000 * [...sp.digs].filter((d) => d !== '0').length);
     return sp.step ? dec(f.x, 8000) : hex(hexStr(sp.v, 2), 7000);
@@ -2081,7 +2082,8 @@
         eq(); blank('the hex value');
       }
     } else if (c.kind === 'tab') {
-      if (sp.toDec) { hexNum(hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)); eq(); blank('the number'); } else { add('', fmt(f.x * HEX_PV[f.t])); eq(); blank('the hex value'); }
+      add('', HEX_PV[f.t]); add('op', '×');
+      if (sp.find) { blank('how many'); eq(); add('', fmt(f.x * HEX_PV[f.t])); } else { add('', f.x); eq(); blank('the answer'); }
     } else if (c.kind === 'h2d') { hexNum(f.t === 'k' ? f.hex : sp.digs); eq(); blank('the number'); }
     else if (c.kind === 'd2h') {
       if (sp.step) { words(`How many ${HEX_PV[f.t]}s fit in ${fmt(sp.n)}?`); blank('how many fit'); }
@@ -2662,7 +2664,10 @@
     $('hexKindsRow').hidden = !h;
     $('hexGuideBtn').hidden = !h;
     $('hexKindsRow').classList.toggle('disabled', key);
-    $('hexKindsNote').textContent = az ? 'A to F cards are always letter to number and number to letter.' : key ? 'Key numbers are always asked as hex to and from decimal.' : segValue('difficulty') === 'rookie' ? 'Tap to include or leave out. Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : 'Tap to include or leave out.';
+    const lit = 'Only the lit types are dealt. Tap a type to switch it off or back on.';
+    $('hexKindsNote').textContent = az ? 'A to F cards are always letter to number and number to letter.' : key ? 'Key numbers are always asked as hex to and from decimal.' : `${lit}${segValue('difficulty') === 'rookie' ? ' Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : ''}${!$('gameScreen').hidden ? ' A change starts a new round.' : ''}`;
+    const empty = h && !key && !hexDeckFacts().length; // every lit type starts on a harder difficulty
+    $('btnPlay').disabled = empty;
     for (const b of document.querySelectorAll('#hexKinds .chip')) { b.setAttribute('aria-pressed', String(settings.hexKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('sumSetNote').textContent = az ? 'Only the six letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Asked both ways, over and over, until they stick.' : h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
@@ -2685,6 +2690,8 @@
     if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
+    if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters or Hex and bits in More settings.';
+    $('diffNote').classList.toggle('warn', !!empty);
     if (s) renderProgress();
   }
   for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => {
@@ -2724,10 +2731,18 @@
     const k = b.dataset.kind;
     const on = settings.hexKinds.includes(k);
     if (on && settings.hexKinds.length === 1) return; // keep at least one
+    const was = settings.hexKinds;
     settings.hexKinds = HEX_KINDS.filter((x) => (x === k ? !on : settings.hexKinds.includes(x)));
+    const playing = inGame() && hx() && state.running;
+    if (playing && !hexDeckFacts().length) { // in a game, a change that would leave no cards is not made
+      settings.hexKinds = was;
+      $('hexKindsNote').textContent = `Not switched off: that would leave no cards on ${DIFF_NAMES[segValue('difficulty')]}.`;
+      return;
+    }
     state.kindBag = [];
     applySettingsUI();
     saveSettings();
+    if (playing) startSums(); // the change applies at once, with a fresh round of only the lit types
   });
   for (const b of document.querySelectorAll('#powKinds .chip')) b.addEventListener('click', () => {
     const k = b.dataset.kind;
@@ -2876,6 +2891,7 @@
       else if (key) tips.push('<b>Key numbers</b> are the 17 worth knowing by heart: A to F, and landmarks like 0x7F = 127 and 0xFF = 255.');
       if (on('bits')) tips.push(`<b>Hex and bits:</b> every hex digit is 4 bits (8 4 2 1). ${kb('Click', 'Tap')} the boxes to light the bits, one digit at a time. No box is lit for you.`);
       if (diff !== 'rookie' && !key && (on('tab') || on('h2d') || on('d2h') || on('place'))) tips.push(diff === 'classic' ? '<b>Places:</b> from the right they are worth 1, 16, 256 and 4096, so 0x1234 = 4096 + 512 + 48 + 4 = 4660.' : '<b>Places:</b> the left digit counts 16s and the right digit counts 1s, so 0xC8 = 12 × 16 + 8 = 200.');
+      if (diff !== 'rookie' && on('tab')) tips.push(`<b>Times tables:</b> 16 × 5 = ? and 16 × ? = 80${diff === 'classic' ? ', and the same for 256 and 4096' : ''}. Knowing them makes hex to decimal quick.`);
       if (diff === 'classic' && on('d2h')) tips.push('<b>Decimal to hex</b> goes one step at a time: how many 4096s fit, then how many 256s, then how many 16s.');
       if (diff !== 'rookie' && on('size')) tips.push('<b>Sizes:</b> 8 bits is 2 hex digits and 16 bits is 4. Zeros go in front to fill the space, so 255 as 16 bits is 0x00FF.');
       tips.push('A miss shows the working, and the card comes back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.', 'New to hex? Open <b>How hex works</b> on the menu.');
