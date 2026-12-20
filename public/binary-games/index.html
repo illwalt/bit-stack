@@ -22,7 +22,7 @@
 <link rel="icon" href="/binary-games/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/binary-games/apple-touch-icon.png">
 <link rel="manifest" href="/binary-games/manifest.webmanifest">
-<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Bit Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back. Bit Power is a flashcard mode for the powers of two from 2^0 = 1 to 2^16 = 65,536: power to number, number to power, the link to binary bit positions, the biggest number n bits can hold, halving and doubling, and power rules, with new powers introduced two at a time and missed ones brought back.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick a game (Bit Stack, Bit Gym or Bit Power). Bit Stack has three modes: Stack (the stacking game), Rush (90 seconds to answer as many as possible) and Drop (numbers fall and must be solved before they land, with 3 lives). Players also pick what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Each game has a How to play button on the menu that opens short tips for that game and mode. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back. Bit Power is a flashcard mode for the powers of two from 2^0 = 1 to 2^16 = 65,536: power to number, number to power, the link to binary bit positions, the biggest number n bits can hold, halving and doubling, and power rules, with new powers introduced two at a time and missed ones brought back.">
 <style>
   :root {
     --bg: #eeeeee;
@@ -228,9 +228,6 @@
   .theme-btn { flex: none; min-height: 36px; padding: 6px 12px; }
   .switch:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
-  .help { font-size: 13px; color: var(--muted); }
-  .help ul { margin: 0; padding-left: 18px; }
-  .help li { margin: 4px 0; }
   kbd { background: var(--panel-2); border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; font: 12px var(--mono); color: var(--text); }
 
   @media (max-width: 520px) {
@@ -310,6 +307,18 @@
   .more[open] summary::after { content: "−"; }
   .more[open] summary { margin-bottom: 10px; }
   .play-row { display: flex; align-items: center; gap: 12px; }
+  .play-row .how-btn { flex: none; min-height: 52px; padding: 8px 14px; }
+  .how { width: min(440px, calc(100% - 32px)); max-height: 85vh; max-height: 85svh; overflow: auto; margin: auto; padding: 18px 18px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel); color: var(--text); font-family: var(--sans); }
+  .how::backdrop { background: rgba(0, 0, 0, .55); }
+  .how:not([open]) { display: none; }
+  .how-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .how-head h3 { margin: 0; font: 400 13px/1.3 var(--mono); text-transform: uppercase; letter-spacing: .04em; display: flex; align-items: center; gap: 10px; }
+  .how-head h3::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); flex: none; }
+  .how-sub { font: 500 15px/1.3 var(--sans); }
+  .how-list { margin: 0 0 14px; padding-left: 18px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+  .how-list li { margin: 0 0 8px; }
+  .how-list b { color: var(--text); font-weight: 600; }
+  .how .btn.primary { width: 100%; min-height: 48px; }
   .play-row .btn.primary { flex: 1 1 auto; min-height: 52px; font-size: 15px; letter-spacing: .08em; }
   .menu-best { color: var(--muted); font-size: 12px; text-transform: uppercase; letter-spacing: .04em; text-align: right; flex: none; }
   .menu-best b { display: block; color: var(--text); font: 500 26px/1.1 var(--sans); letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
@@ -472,14 +481,22 @@
     </header>
 
     <div class="card">
-      <h3 id="modeLabel">How to play</h3>
-      <div class="choices" role="group" aria-labelledby="modeLabel" data-setting="mode">
-        <button type="button" class="choice" data-value="stack"><b>Bit Stack</b><small>Rows stack up from the bottom. Solve them before the stack reaches the top.</small></button>
-        <button type="button" class="choice" data-value="rush"><b>Bit Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
-        <button type="button" class="choice" data-value="drop"><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small></button>
-        <button type="button" class="choice" data-value="sums"><b>Bit Gym</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
-        <button type="button" class="choice" data-value="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
+      <h3 id="gameLabel">Game</h3>
+      <div class="choices" role="group" aria-labelledby="gameLabel" id="gamePick">
+        <button type="button" class="choice" data-game="stack"><b>Bit Stack</b><small>Convert numbers between binary, decimal and hex. Three modes: Stack, Rush and Drop.</small></button>
+        <button type="button" class="choice" data-game="sums"><b>Bit Gym</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
+        <button type="button" class="choice" data-game="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
       </div>
+    </div>
+
+    <div class="card" id="stackModeCard">
+      <h3 id="stackModeLabel">Mode</h3>
+      <div class="seg" role="group" aria-labelledby="stackModeLabel" data-setting="mode">
+        <button type="button" class="btn" data-value="stack">Stack</button>
+        <button type="button" class="btn" data-value="rush">Rush</button>
+        <button type="button" class="btn" data-value="drop">Drop</button>
+      </div>
+      <div class="level-note" id="stackModeNote"></div>
     </div>
 
     <div class="card" id="sumsCard" hidden>
@@ -616,19 +633,29 @@
           <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
           <input type="checkbox" class="switch" id="chkManual">
         </div>
-        <p class="rush-note" id="rushNote" hidden>Bit Rush always lasts 90 seconds, so the speed settings are only for Bit Stack.</p>
+        <p class="rush-note" id="rushNote" hidden>Rush always lasts 90 seconds, so it has no speed settings.</p>
       </div>
     </details>
 
     <div class="play-row">
+      <button type="button" class="btn how-btn" id="btnHow">How to play</button>
       <button type="button" class="btn primary" id="btnPlay">Start</button>
       <div class="menu-best"><span id="menuBestLabel">Best</span><b id="menuBest">0</b></div>
     </div>
   </section>
 
+  <dialog class="how" id="howDialog" aria-labelledby="howTitle">
+    <div class="how-head">
+      <h3 id="howTitle">How to play</h3>
+      <span class="how-sub" id="howSub"></span>
+    </div>
+    <ul class="how-list" id="howList"></ul>
+    <button type="button" class="btn primary" id="howClose">Got it</button>
+  </dialog>
+
   <section class="menu pg" id="powGuide" aria-labelledby="pgTitle" hidden>
     <header>
-      <h1 id="pgTitle">Power<span>Up</span></h1>
+      <h1 id="pgTitle">Bit<span>Power</span></h1>
       <div class="tagline" id="pgStep">1 of 3</div>
     </header>
 
@@ -741,26 +768,6 @@
     <div class="card" id="sideSettings">
       <h3>Settings</h3>
     </div>
-
-    <div class="card help">
-      <h3>How to play</h3>
-      <ul>
-        <li><b>Empty box:</b> <span class="kb-only">type the answer.</span><span class="touch-only">tap the row, then enter the answer on the number pad.</span> The row clears when it's right.</li>
-        <li><b>Black number:</b> <span class="kb-only">click</span><span class="touch-only">tap</span> bits to turn them on until they match it, or type its hex digits.</li>
-        <li>Every 8 rows cleared you level up. <b>Rookie</b> keeps numbers up to 15. <b>Pro</b> starts small and grows to 255 by level 5. <b>Classic</b> uses 1–255 from the first row.</li>
-        <li><b>Hex rows:</b> each hex digit is worth 16 or 1. In binary ↔ hex the row splits into two halves of 4 bits (8 4 2 1), and each half is one hex digit.<span class="touch-only"> The number pad gets A to F keys.</span></li>
-        <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
-        <li><b>Bit Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
-        <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
-<li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings). Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. Every card has a row of 8 bits, and no box is lit until you light it: you find the right bits from memory. It lights up in full once you answer. <span class="kb-only">Click</span><span class="touch-only">Tap</span> every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left on a take-away card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum (or the ones taken away from 255), then type the answer yourself: both parts have to be right. A wrong box counts as a miss.</li>
-        <li>Bit Gym levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
-        <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, on fill-the-gap cards a second more for each blank, and on add-up and 255-minus cards a second more when you tap the boxes as well. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
-        <li><b>Bit Power:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas. The first time you start Bit Power, a short <b>How powers work</b> guide explains what the small raised number means. Open it again from the menu any time.</li>
-        <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
-        <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
-        <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
-      </ul>
-    </div>
   </aside>
 </div>
 
@@ -772,7 +779,7 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule'] };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule'], stackMode: 'stack' };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
@@ -784,7 +791,13 @@
   };
   const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary', h2d: 'Hex → decimal', d2h: 'Decimal → hex', b2h: 'Binary → hex', h2b: 'Hex → binary' };
   const SHORT_NAMES = { b2d: 'Bin→Dec', d2b: 'Dec→Bin', h2d: 'Hex→Dec', d2h: 'Dec→Hex', b2h: 'Bin→Hex', h2b: 'Hex→Bin' };
-  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Bit Rush', drop: 'Bit Drop', sums: 'Bit Gym', powers: 'Bit Power' };
+  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Bit Stack · Rush', drop: 'Bit Stack · Drop', sums: 'Bit Gym', powers: 'Bit Power' };
+  const STACK_MODES = ['stack', 'rush', 'drop']; // Rush and Drop are modes of Bit Stack, not games of their own
+  const STACK_MODE_NOTES = {
+    stack: 'Rows stack up from the bottom. Solve them before the stack reaches the top.',
+    rush: '90 seconds. Answer as many as you can. The numbers grow as you level up.',
+    drop: 'Numbers fall from the top. Convert them before they land. 3 lives.',
+  };
   // Bit Gym and Bit Power are both flashcard games and share one engine; sums() is true for either.
   const gym = () => segValue('mode') === 'sums';
   const pow = () => segValue('mode') === 'powers';
@@ -839,6 +852,8 @@
   settings.sumBits = settings.sumBits !== false;
   settings.sumTap = settings.sumTap !== false;
   if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
+  if (STACK_MODES.includes(settings.mode)) settings.stackMode = settings.mode; // the Bit Stack mode to come back to
+  if (!STACK_MODES.includes(settings.stackMode)) settings.stackMode = 'stack';
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
@@ -2174,6 +2189,9 @@
     $('chkAccel').disabled = settings.manual && !drop();
     $('rushNote').hidden = !rush();
     const s = sums();
+    for (const b of document.querySelectorAll('#gamePick [data-game]')) b.setAttribute('aria-pressed', String(b.dataset.game === (s ? segValue('mode') : 'stack')));
+    $('stackModeCard').hidden = s;
+    $('stackModeNote').textContent = STACK_MODE_NOTES[segValue('mode')] || '';
     $('convCard').hidden = s;
     $('sumsCard').hidden = !s;
     $('progCard').hidden = !s;
@@ -2202,7 +2220,16 @@
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
     if (s) renderProgress();
   }
-  for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => { settings[b.parentElement.dataset.setting] = b.dataset.value; state.deck = []; state.kindBag = []; applySettingsUI(); saveSettings(); });
+  for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => {
+    settings[b.parentElement.dataset.setting] = b.dataset.value;
+    if (STACK_MODES.includes(settings.mode)) settings.stackMode = settings.mode;
+    state.deck = []; state.kindBag = []; applySettingsUI(); saveSettings();
+  });
+  // Picking Bit Stack brings back the mode (Stack, Rush or Drop) played last.
+  for (const b of document.querySelectorAll('#gamePick [data-game]')) b.addEventListener('click', () => {
+    settings.mode = b.dataset.game === 'stack' ? settings.stackMode : b.dataset.game;
+    state.deck = []; state.kindBag = []; applySettingsUI(); saveSettings();
+  });
   // ---------- light / dark ----------
   function applyTheme(t) {
     document.documentElement.dataset.theme = t;
@@ -2345,6 +2372,57 @@
   $('btnPlay').addEventListener('click', () => { sumFocus = false; play(); });
   $('progPractise').addEventListener('click', () => { sumFocus = true; play(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
+
+  // ---------- How to play ----------
+  // A pop-up from the menu with the tips for the game picked, and for Bit Stack
+  // only the mode picked. Hex and Mixed tips only show when they are in play.
+  const kb = (k, t) => `<span class="kb-only">${k}</span><span class="touch-only">${t}</span>`;
+  function howTips() {
+    const m = segValue('mode');
+    if (m === 'sums') return [
+      '<b>Add them up</b> (128 + 32 = ?) practises binary to decimal.',
+      '<b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> are the two steps of decimal to binary.',
+      '<b>Fill the gap:</b> type the missing numbers in any order.',
+      `${kb('Click', 'Tap')} the bit boxes for the numbers in the sum. A wrong box counts as a miss.`,
+      'Missed sums come back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.',
+    ];
+    if (m === 'powers') return [
+      'Rookie covers 2⁰ to 2⁸, Pro goes up to 2¹² and Classic up to 2¹⁶.',
+      'New powers are added two at a time once you get the ones in play right twice in a row.',
+      'A miss shows the working, and the card comes back later.',
+      'You can type big answers with or without commas.',
+      'Forgotten what the small raised number means? Open <b>How powers work</b> on the menu.',
+    ];
+    const types = gameTypes();
+    const tips = [
+      `<b>Empty box:</b> ${kb('type the answer.', 'tap the row, then enter the answer on the number pad.')} The row clears when it's right.`,
+      `<b>Black number:</b> ${kb('click', 'tap')} bits to turn them on until they match it.`,
+      '<b>Difficulty:</b> Rookie stays up to 15, Pro grows to 255 by level 5, Classic uses up to 255 from the start. You level up every 8 rows.',
+    ];
+    if (types.some((t) => t.includes('h'))) tips.push('<b>Hex:</b> each hex digit is worth 16 or 1, and a row splits into two halves of 4 bits.');
+    const pool = types.map(kindOf);
+    if (segValue('rowMix') === 'mixed' && pool.includes('t') && pool.includes('f')) tips.push(`<b>Mixed:</b> out of every ${DECK_SIZE} rows, ${DECK_SIZE - settings.balance} ask you to type and ${settings.balance} ask you to flip bits. You can change this in More settings.`);
+    tips.push({
+      stack: `<b>Stack:</b> rows build up from the bottom. Clear the whole board for a bonus. The game ends if a row arrives when the board is full.`,
+      rush: `<b>Rush:</b> one question at a time for 90 seconds. ${kb('<kbd>Space</kbd> or Skip', 'Skip on the number pad')} moves on without points.`,
+      drop: '<b>Drop:</b> numbers fall. Each one that lands costs a life, and you have 3.',
+    }[m]);
+    tips.push(`<span class="kb-only"><kbd>H</kbd> show/hide place values · ${m !== 'rush' ? '<kbd>Space</kbd> next row · ' : ''}<kbd>P</kbd> pause</span><span class="touch-only">${m !== 'rush' ? '<b>+ Row</b> on the number pad brings the next row now. ' : ''}<b>Pause</b> and <b>Menu</b> are at the top.</span>`);
+    return tips;
+  }
+  function showHow() {
+    const m = segValue('mode');
+    $('howSub').textContent = MODE_NAMES[m];
+    $('howList').innerHTML = howTips().map((t) => `<li>${t}</li>`).join('');
+    const d = $('howDialog');
+    if (d.showModal) d.showModal(); else d.setAttribute('open', '');
+    d.scrollTop = 0;
+    $('howClose').focus({ preventScroll: true });
+  }
+  const closeHow = () => { const d = $('howDialog'); if (d.close) d.close(); else d.removeAttribute('open'); };
+  $('btnHow').addEventListener('click', showHow);
+  $('howClose').addEventListener('click', closeHow);
+  $('howDialog').addEventListener('click', (e) => { if (e.target === e.currentTarget) closeHow(); }); // tap outside to close
 
   // ---------- controls ----------
   $('btnStart').addEventListener('click', startGame);
