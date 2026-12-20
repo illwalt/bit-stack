@@ -2374,32 +2374,49 @@
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
 
   // ---------- How to play ----------
-  // A pop-up from the menu with the tips for the game picked, and for Bit Stack
-  // only the mode picked. Hex and Mixed tips only show when they are in play.
+  // A pop-up from the menu with the tips for the game picked. Every tip follows
+  // the choices made on the menu and in More settings (mode, conversions,
+  // difficulty, card types), so nothing is listed that will not come up.
   const kb = (k, t) => `<span class="kb-only">${k}</span><span class="touch-only">${t}</span>`;
   function howTips() {
     const m = segValue('mode');
-    if (m === 'sums') return [
-      '<b>Add them up</b> (128 + 32 = ?) practises binary to decimal.',
-      '<b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> are the two steps of decimal to binary.',
-      '<b>Fill the gap:</b> type the missing numbers in any order.',
-      `${kb('Click', 'Tap')} the bit boxes for the numbers in the sum. A wrong box counts as a miss.`,
-      'Missed sums come back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.',
-    ];
-    if (m === 'powers') return [
-      'Rookie covers 2⁰ to 2⁸, Pro goes up to 2¹² and Classic up to 2¹⁶.',
-      'New powers are added two at a time once you get the ones in play right twice in a row.',
-      'A miss shows the working, and the card comes back later.',
-      'You can type big answers with or without commas.',
-      'Forgotten what the small raised number means? Open <b>How powers work</b> on the menu.',
-    ];
+    const diff = segValue('difficulty');
+    if (m === 'sums') {
+      const key = keySet();
+      const kinds = key ? ['add'] : settings.sumKinds;
+      const tips = [timedSums() ? '<b>Timed:</b> answer as many as you can in 90 seconds.' : '<b>Practice:</b> no timer. Every sum comes up once before any repeats.'];
+      if (key) tips.push('<b>Key sums</b> are the 13 totals worth knowing by heart, like 128 + 64 = 192.');
+      else if (kinds.includes('add')) tips.push('<b>Add them up</b> (128 + 32 = ?) practises binary to decimal.');
+      const take = kinds.includes('take'), fit = kinds.includes('fit');
+      if (take && fit) tips.push('<b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> are the two steps of decimal to binary.');
+      else if (take) tips.push('<b>Take it away</b> (166 − 128 = ?) is one of the steps of decimal to binary.');
+      else if (fit) tips.push('<b>Biggest that fits</b> (the biggest place value that fits in 100) is the first step of decimal to binary.');
+      if (kinds.includes('gap')) tips.push('<b>Fill the gap:</b> type the missing numbers in any order.');
+      if (settings.sumBits && settings.sumTap) tips.push(`${kb('Click', 'Tap')} the bit boxes for the numbers in the sum. A wrong box counts as a miss.`);
+      tips.push('Missed sums come back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.');
+      return tips;
+    }
+    if (m === 'powers') {
+      const tips = [
+        timedSums() ? '<b>Timed:</b> answer as many as you can in 90 seconds.' : '<b>Practice:</b> no timer.',
+        `<b>${DIFF_NAMES[diff]}</b> covers 2⁰ to 2${sup(POW_MAX[diff])}.`,
+      ];
+      if (!timedSums() && diff !== 'rookie') tips.push('You start with 2⁰ to 2⁸. New powers are added two at a time once you get the ones in play right twice in a row.');
+      tips.push('A miss shows the working, and the card comes back later.', 'You can type big answers with or without commas.', 'Forgotten what the small raised number means? Open <b>How powers work</b> on the menu.');
+      return tips;
+    }
     const types = gameTypes();
-    const tips = [
-      `<b>Empty box:</b> ${kb('type the answer.', 'tap the row, then enter the answer on the number pad.')} The row clears when it's right.`,
-      `<b>Black number:</b> ${kb('click', 'tap')} bits to turn them on until they match it.`,
-      '<b>Difficulty:</b> Rookie stays up to 15, Pro grows to 255 by level 5, Classic uses up to 255 from the start. You level up every 8 rows.',
-    ];
-    if (types.some((t) => t.includes('h'))) tips.push('<b>Hex:</b> each hex digit is worth 16 or 1, and a row splits into two halves of 4 bits.');
+    const has = (...ts) => ts.some((t) => types.includes(t));
+    const tips = [];
+    const hexAns = has('b2h'), decAns = has('b2d', 'h2d');
+    const unit = hexAns && !decAns ? ' in hex' : '';
+    if (hexAns || decAns) tips.push(`<b>Box with a ?:</b> ${kb(`type what the row is worth${unit}.`, `tap the row, then enter what it is worth${unit} on the number pad.`)} The row clears when it's right.${hexAns && decAns ? ' The box says DEC or HEX so you know which one to give.' : ''}`);
+    if (has('d2b', 'h2b')) tips.push(`<b>Box with a number:</b> ${kb('click', 'tap')} bits to turn them on until the row is worth that number.`);
+    if (has('d2h')) tips.push(has('d2b', 'h2b') ? `<b>Box with a number and two wide empty boxes:</b> ${kb('type', 'enter')} the number as two hex digits.` : `<b>Box with a number:</b> ${kb('type', 'enter')} it as two hex digits in the two empty boxes.`);
+    const per = { stack: 'rows cleared', rush: 'right answers', drop: 'numbers caught' }[m];
+    tips.push(`<b>${DIFF_NAMES[diff]}:</b> ${{ rookie: 'numbers stay small, up to 15.', pro: 'numbers start small and grow to 255 by level 5.', classic: 'numbers go up to 255 from the start.' }[diff]} You level up every ${ROWS_PER_LEVEL} ${per}.`);
+    if (has('h2d', 'd2h')) tips.push('<b>Hex:</b> the left digit counts 16s and the right digit counts 1s, so 2A is 2 × 16 + 10 = 42.');
+    if (has('b2h', 'h2b')) tips.push('<b>Binary and hex:</b> the row splits into two halves of 4 bits (8 4 2 1). Each half is one hex digit.');
     const pool = types.map(kindOf);
     if (segValue('rowMix') === 'mixed' && pool.includes('t') && pool.includes('f')) tips.push(`<b>Mixed:</b> out of every ${DECK_SIZE} rows, ${DECK_SIZE - settings.balance} ask you to type and ${settings.balance} ask you to flip bits. You can change this in More settings.`);
     tips.push({
@@ -2407,7 +2424,8 @@
       rush: `<b>Rush:</b> one question at a time for 90 seconds. ${kb('<kbd>Space</kbd> or Skip', 'Skip on the number pad')} moves on without points.`,
       drop: '<b>Drop:</b> numbers fall. Each one that lands costs a life, and you have 3.',
     }[m]);
-    tips.push(`<span class="kb-only"><kbd>H</kbd> show/hide place values · ${m !== 'rush' ? '<kbd>Space</kbd> next row · ' : ''}<kbd>P</kbd> pause</span><span class="touch-only">${m !== 'rush' ? '<b>+ Row</b> on the number pad brings the next row now. ' : ''}<b>Pause</b> and <b>Menu</b> are at the top.</span>`);
+    const next = m === 'drop' ? 'next number' : 'next row';
+    tips.push(`<span class="kb-only"><kbd>H</kbd> show/hide place values · ${m !== 'rush' ? `<kbd>Space</kbd> ${next} · ` : ''}<kbd>P</kbd> pause</span><span class="touch-only">${m !== 'rush' ? `<b>+ Row</b> on the number pad brings the ${next} now. ` : ''}<b>Pause</b> and <b>Menu</b> are at the top.</span>`);
     return tips;
   }
   function showHow() {
