@@ -622,6 +622,23 @@
             <button type="button" class="btn chip" data-kind="size">Sizes</button>
           </div>
         </div>
+        <div class="setting stacked" id="hexTableRow">
+          <span id="hexTableLabel">Which times table<small id="hexTableNote"></small></span>
+          <div class="seg" role="group" aria-labelledby="hexTableLabel" data-setting="hexTable">
+            <button type="button" class="btn" data-value="all">All</button>
+            <button type="button" class="btn" data-value="16">16</button>
+            <button type="button" class="btn" data-value="256">256</button>
+            <button type="button" class="btn" data-value="4096">4096</button>
+          </div>
+        </div>
+        <div class="setting stacked" id="hexMaxRow">
+          <span id="hexMaxLabel">Times tables go up to<small>Start with ×1 to ×5, then widen it. ×10 to ×15 are the letters A to F.</small></span>
+          <div class="seg" role="group" aria-labelledby="hexMaxLabel" data-setting="hexTableMax">
+            <button type="button" class="btn" data-value="5">× 5</button>
+            <button type="button" class="btn" data-value="10">× 10</button>
+            <button type="button" class="btn" data-value="15">× 15</button>
+          </div>
+        </div>
         <div class="setting stacked" id="blanksRow">
           <span id="blanksLabel">Blanks on fill-the-gap<small>One hides a single number. Mixed hides one, some or all of them. All shows only the total.</small></span>
           <div class="seg" role="group" aria-labelledby="blanksLabel" data-setting="sumBlanks">
@@ -865,11 +882,11 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'], stackMode: 'stack', sumBase: 'bin', hexKinds: ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'] };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'], stackMode: 'stack', sumBase: 'bin', hexTable: 'all', hexTableMax: '15', hexKinds: ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'] };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { sumBase: ['bin', 'hex'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key', 'letters'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { sumBase: ['bin', 'hex'], hexTable: ['all', '16', '256', '4096'], hexTableMax: ['5', '10', '15'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key', 'letters'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -1816,8 +1833,8 @@
   const HEX_KINDS = ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'];
   const HEX_LABEL = { num: 'Letters', bits: 'Hex and bits', tab: 'Times tables', h2d: 'Hex to decimal', d2h: 'Decimal to hex', place: 'Place value', size: 'Sizes', learn: 'New letter' };
   const HEX_NOTES = {
-    rookie: 'The 16 hex digits, 0 to F: the number each letter stands for, and its 4 bits. Also 2-digit hex to and from bits.',
-    pro: 'Adds the 16 times table (16 × 12 = 192), 2-digit hex to and from decimal, 4-digit hex to and from bits, and size cards (255 as 16 bits = 0x00FF).',
+    rookie: 'The 16 hex digits, 0 to F: the number each letter stands for, and its 4 bits. Also 2-digit hex to and from bits, and the 16 times table.',
+    pro: 'Adds 2-digit hex to and from decimal, 4-digit hex to and from bits, and size cards (255 as 16 bits = 0x00FF).',
     classic: 'Adds 16-bit values: the 256 and 4096 times tables and places, so 0x1234 = 4096 + 512 + 48 + 4. Decimal to hex goes one step at a time.',
   };
   const HEXD = '0123456789ABCDEF';
@@ -1849,12 +1866,24 @@
     if (keySet()) return [...digits.slice(10), ...HEX_MARKS.map((h) => 'k' + h)].map(hexFact);
     const diff = segValue('difficulty');
     const table = (t) => [...HEXD.slice(1)].map((d) => t + d);
-    let keys = digits;
-    if (diff !== 'rookie') keys = [...keys, ...table('s'), ...HEX_SIZES.map((z, i) => (z.classic && diff !== 'classic' ? '' : 'z' + i)).filter(Boolean)];
+    let keys = [...digits, ...table('s')]; // Rookie has the 16 times table too, as plain sums
+    if (diff !== 'rookie') keys = [...keys, ...HEX_SIZES.map((z, i) => (z.classic && diff !== 'classic' ? '' : 'z' + i)).filter(Boolean)];
     if (diff === 'classic') keys = [...keys, ...table('t'), ...table('u'), ...HEX_BIG_MARKS.map((h) => 'k' + h)];
+    const extra = { 256: 't', 4096: 'u' }[segValue('hexTable')]; // a table picked by name can be drilled on any difficulty
+    if (extra && diff !== 'classic' && settings.hexKinds.includes('tab')) keys = [...keys, ...table(extra)];
     return keys.map(hexFact);
   }
-  const hexKindsFor = (f) => (f.t === 'd' ? (f.x >= 10 ? ['num', 'bits'] : ['bits']) : f.t === 'z' ? ['size'] : f.t === 'k' ? ['h2d', 'd2h'] : ['tab', 'h2d', 'd2h', 'place']);
+  // Times tables cards: the table picked (All = the ones this difficulty uses), up to the multiplier picked.
+  const tabOn = (f) => f.x <= Number(segValue('hexTableMax')) && (segValue('hexTable') === 'all' ? f.t === 's' || segValue('difficulty') === 'classic' : HEX_PV[f.t] === Number(segValue('hexTable')));
+  // The cards that use a place in a conversion: the 16s from Pro, the 256s and 4096s on Classic.
+  const hexNative = (f) => (f.t === 's' ? segValue('difficulty') !== 'rookie' : segValue('difficulty') === 'classic');
+  const tabTables = () => (segValue('hexTable') === 'all' ? (segValue('difficulty') === 'classic' ? [16, 256, 4096] : [16]) : [Number(segValue('hexTable'))]);
+  function tabTrick(pv, x) { // a way to work a times table out: split it into two easy sums
+    if (x === 1) return `${pv} × 1 = ${fmt(pv)}`;
+    const [a, b] = { 16: [10, 6], 256: [250, 6], 4096: [4000, 96] }[pv];
+    return `${pv} × ${x}: ${fmt(a)} × ${x} = ${fmt(a * x)} and ${b} × ${x} = ${fmt(b * x)}, so ${fmt(pv * x)}`;
+  }
+  const hexKindsFor = (f) => (f.t === 'd' ? (f.x >= 10 ? ['num', 'bits'] : ['bits']) : f.t === 'z' ? ['size'] : f.t === 'k' ? ['h2d', 'd2h'] : [...(tabOn(f) ? ['tab'] : []), ...(hexNative(f) ? ['h2d', 'd2h', 'place'] : [])]);
   // The ways this fact may be asked: the chosen card types (Key numbers ask letters as numbers, and landmarks both ways).
   const hexChosen = (f) => (keySet() ? (f.t === 'd' ? ['num'] : hexKindsFor(f)) : hexKindsFor(f).filter((k) => settings.hexKinds.includes(k)));
   // Only the card types that are lit are ever dealt: a fact with no lit type sits out. That can leave
@@ -1896,7 +1925,7 @@
     }
     if (c.kind === 'size') return HEX_SIZES[f.i].pad ? `16 bits need 4 hex digits, so zeros go in front: 0x${c.answer}` : HEX_SIZES[f.i].why;
     if (c.kind === 'place') return `The ${HEXD[f.x]} is in the ${HEX_PV[f.t]}s place: ${f.x} × ${HEX_PV[f.t]} = ${fmt(f.x * HEX_PV[f.t])}`;
-    if (c.kind === 'tab') return `${HEX_PV[f.t]} × ${f.x} = ${fmt(f.x * HEX_PV[f.t])}. In hex that is 0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)}`;
+    if (c.kind === 'tab') return `${tabTrick(HEX_PV[f.t], f.x)}. In hex that is 0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)}`;
     if (c.kind === 'h2d') return hexExpand(f.t === 'k' ? f.hex : sp.digs);
     if (sp.step) { // d2h on Classic: one digit of the answer
       const pv = HEX_PV[f.t], rem = sp.n - f.x * pv;
@@ -1953,7 +1982,7 @@
     if (kind === 'size') { const z = HEX_SIZES[f.i]; return z.pad ? hex(hexStr(sp.v, 4), 5000, true) : typeof z.a === 'number' ? dec(z.a, 5000) : hex(z.a, 5000, z.exact); }
     if (f.t === 'k') return kind === 'h2d' ? dec(f.v, 4000) : hex(f.hex, 4000);
     const pv = HEX_PV[f.t], slow = { s: 0, t: 1000, u: 2000 }[f.t];
-    if (kind === 'tab') return dec(sp.find ? f.x : f.x * pv, 4000 + slow);
+    if (kind === 'tab') return dec(sp.find ? f.x : f.x * pv, f.t === 'u' ? 10000 : 4000 + slow); // the 4096s get more time
     if (kind === 'place') return dec(f.x * pv, 4000 + slow);
     if (kind === 'h2d') return dec(parseInt(sp.digs, 16), f.t === 's' ? 6000 : 4000 + 3000 * [...sp.digs].filter((d) => d !== '0').length);
     return sp.step ? dec(f.x, 8000) : hex(hexStr(sp.v, 2), 7000);
@@ -2665,7 +2694,10 @@
     $('hexGuideBtn').hidden = !h;
     $('hexKindsRow').classList.toggle('disabled', key);
     const lit = 'Only the lit types are dealt. Tap a type to switch it off or back on.';
-    $('hexKindsNote').textContent = az ? 'A to F cards are always letter to number and number to letter.' : key ? 'Key numbers are always asked as hex to and from decimal.' : `${lit}${segValue('difficulty') === 'rookie' ? ' Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : ''}${!$('gameScreen').hidden ? ' A change starts a new round.' : ''}`;
+    $('hexKindsNote').textContent = az ? 'A to F cards are always letter to number and number to letter.' : key ? 'Key numbers are always asked as hex to and from decimal.' : `${lit}${segValue('difficulty') === 'rookie' ? ' Rookie only has Letters, Hex and bits and Times tables cards. The rest start on Pro.' : ''}${!$('gameScreen').hidden ? ' A change starts a new round.' : ''}`;
+    const tabLit = h && !key && settings.hexKinds.includes('tab');
+    for (const id of ['hexTableRow', 'hexMaxRow']) { $(id).hidden = !h; $(id).classList.toggle('disabled', !tabLit); for (const b of $(id).querySelectorAll('.btn')) b.disabled = !tabLit; }
+    $('hexTableNote').textContent = !tabLit ? 'Light Times tables above to use this.' : segValue('hexTable') === 'all' ? (segValue('difficulty') === 'classic' ? 'All mixes the 16, 256 and 4096 times tables. Pick one to practise it by itself.' : `All is just the 16 times table on ${DIFF_NAMES[segValue('difficulty')]}. Pick 256 or 4096 to practise those here too.`) : `Times tables cards are only the ${segValue('hexTable')} times table.`;
     const empty = h && !key && !hexDeckFacts().length; // every lit type starts on a harder difficulty
     $('btnPlay').disabled = empty;
     for (const b of document.querySelectorAll('#hexKinds .chip')) { b.setAttribute('aria-pressed', String(settings.hexKinds.includes(b.dataset.kind))); b.disabled = key; }
@@ -2690,7 +2722,7 @@
     if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
-    if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters or Hex and bits in More settings.';
+    if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters, Hex and bits or Times tables in More settings.';
     $('diffNote').classList.toggle('warn', !!empty);
     if (s) renderProgress();
   }
@@ -2699,6 +2731,7 @@
     if (settings.sumBase !== 'hex' && settings.sumSet === 'letters') settings.sumSet = 'all';
     if (STACK_MODES.includes(settings.mode)) settings.stackMode = settings.mode;
     state.deck = []; state.kindBag = []; applySettingsUI(); saveSettings();
+    if (['hexTable', 'hexTableMax'].includes(b.parentElement.dataset.setting) && inGame() && hx() && state.running) startSums(); // applies at once, with a fresh round
   });
   // Picking Bit Stack brings back the mode (Stack, Rush or Drop) played last.
   for (const b of document.querySelectorAll('#gamePick [data-game]')) b.addEventListener('click', () => {
@@ -2891,7 +2924,7 @@
       else if (key) tips.push('<b>Key numbers</b> are the 17 worth knowing by heart: A to F, and landmarks like 0x7F = 127 and 0xFF = 255.');
       if (on('bits')) tips.push(`<b>Hex and bits:</b> every hex digit is 4 bits (8 4 2 1). ${kb('Click', 'Tap')} the boxes to light the bits, one digit at a time. No box is lit for you.`);
       if (diff !== 'rookie' && !key && (on('tab') || on('h2d') || on('d2h') || on('place'))) tips.push(diff === 'classic' ? '<b>Places:</b> from the right they are worth 1, 16, 256 and 4096, so 0x1234 = 4096 + 512 + 48 + 4 = 4660.' : '<b>Places:</b> the left digit counts 16s and the right digit counts 1s, so 0xC8 = 12 × 16 + 8 = 200.');
-      if (diff !== 'rookie' && on('tab')) tips.push(`<b>Times tables:</b> 16 × 5 = ? and 16 × ? = 80${diff === 'classic' ? ', and the same for 256 and 4096' : ''}. Knowing them makes hex to decimal quick.`);
+      if (on('tab')) tips.push(`<b>Times tables:</b> the ${tabTables().join(', ').replace(/, (\d+)$/, ' and $1')} times table${tabTables().length > 1 ? 's' : ''}, up to × ${segValue('hexTableMax')}, asked both ways (${tabTables()[0]} × 5 = ? and ${tabTables()[0]} × ? = ${tabTables()[0] * 5}). Pick which table and how far it goes in More settings.`);
       if (diff === 'classic' && on('d2h')) tips.push('<b>Decimal to hex</b> goes one step at a time: how many 4096s fit, then how many 256s, then how many 16s.');
       if (diff !== 'rookie' && on('size')) tips.push('<b>Sizes:</b> 8 bits is 2 hex digits and 16 bits is 4. Zeros go in front to fill the space, so 255 as 16 bits is 0x00FF.');
       tips.push('A miss shows the working, and the card comes back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.', 'New to hex? Open <b>How hex works</b> on the menu.');
