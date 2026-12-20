@@ -22,7 +22,7 @@
 <link rel="icon" href="/binary-games/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/binary-games/apple-touch-icon.png">
 <link rel="manifest" href="/binary-games/manifest.webmanifest">
-<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Byte Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Byte Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back. Power Up is a flashcard mode for the powers of two from 2^0 = 1 to 2^16 = 65,536: power to number, number to power, the link to binary bit positions, the biggest number n bits can hold, halving and doubling, and power rules, with new powers introduced two at a time and missed ones brought back.">
 <style>
   :root {
     --bg: #eeeeee;
@@ -430,6 +430,33 @@
   .no-guides .strip-labels { display: none; }
   .card.disabled .seg { opacity: .4; pointer-events: none; }
   .fc-ask { max-width: 340px; font: 400 15px/1.4 var(--sans); color: var(--text); }
+  /* Power Up: 2 with a raised power, or a raised box to type the power in */
+  .fc-q .pw { display: inline-flex; align-items: flex-start; }
+  .fc-q .pw sup { font-size: .58em; line-height: 1; margin-left: .04em; vertical-align: baseline; }
+  .fc-q .pw .blank.exp { font-size: max(.6em, 22px); min-width: 2.4ch; height: 1.45em; margin: -.2em 0 0 .12em; }
+  .fc-q .word { font: 400 max(.45em, 15px)/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
+  .blank.wide { min-width: 5.8ch; }
+  /* Power Up: "How powers work" pages */
+  .guide-open { width: 100%; min-height: 44px; }
+  .pg p { margin: 0 0 10px; }
+  .pg p:last-child { margin-bottom: 0; }
+  .pg-rows { display: grid; gap: 4px; margin: 4px 0 12px; }
+  .pg-rows div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 10px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); font-variant-numeric: tabular-nums; }
+  .pg-rows span:first-child { color: var(--accent); font-weight: 500; }
+  .pg-rows span:nth-child(2) { color: var(--muted); }
+  .pg-double { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px 3px; margin: 4px 0 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .pg-double span { color: var(--accent); font-size: 12px; }
+  .pg-double b { font-weight: 500; font-size: 12px; letter-spacing: -.03em; padding: 6px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }
+  .pg-list { margin: 0 0 10px; padding-left: 18px; }
+  .pg-list li { margin: 0 0 8px; }
+  .pg-sample { font-size: 26px; justify-content: flex-start; margin: 6px 0 2px; }
+  .pg-sample .blank { box-shadow: none; }
+  .pg-nav { display: flex; gap: 8px; }
+  .pg-nav .btn { flex: 1 1 0; min-height: 48px; }
+  .fc.learn .fc-kind { order: -2; }
+  .fc.learn .fc-q { order: -1; }
+  .fc.learn .fc-note { display: none; }
+  .fc-ask .learn-go { display: block; margin: 14px auto 0; min-width: 150px; min-height: 44px; }
   .fc-ask small { display: block; margin-top: 4px; color: var(--muted); font: 12px/1.4 var(--mono); font-variant-numeric: tabular-nums; }
 </style>
 </head>
@@ -451,6 +478,7 @@
         <button type="button" class="choice" data-value="rush"><b>Byte Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
         <button type="button" class="choice" data-value="drop"><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small></button>
         <button type="button" class="choice" data-value="sums"><b>Bit Gym</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
+        <button type="button" class="choice" data-value="powers"><b>Power Up</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
       </div>
     </div>
 
@@ -495,6 +523,8 @@
       <div class="level-note" id="diffNote"></div>
     </div>
 
+    <button type="button" class="btn guide-open" id="powGuideBtn" hidden>How powers work</button>
+
     <details class="card more" id="progCard" hidden>
       <summary>Your progress<span class="prog-head" id="progHead"></span></summary>
       <div class="level-note" id="progSummary" style="margin-top:0"></div>
@@ -524,6 +554,17 @@
             <button type="button" class="btn chip" data-kind="gap">Fill the gap</button>
             <button type="button" class="btn chip" data-kind="take">Take away</button>
             <button type="button" class="btn chip" data-kind="fit">Biggest that fits</button>
+          </div>
+        </div>
+        <div class="setting stacked" id="powKindsRow">
+          <span id="powKindsLabel">Card types<small id="powKindsNote">Tap to include or leave out.</small></span>
+          <div class="chips" role="group" aria-labelledby="powKindsLabel" id="powKinds">
+            <button type="button" class="btn chip" data-kind="val">Power to number</button>
+            <button type="button" class="btn chip" data-kind="exp">Number to power</button>
+            <button type="button" class="btn chip" data-kind="bin">Binary link</button>
+            <button type="button" class="btn chip" data-kind="max">Biggest in n bits</button>
+            <button type="button" class="btn chip" data-kind="half">Halve and double</button>
+            <button type="button" class="btn chip" data-kind="rule">Power rules</button>
           </div>
         </div>
         <div class="setting stacked" id="blanksRow">
@@ -582,6 +623,56 @@
     <div class="play-row">
       <button type="button" class="btn primary" id="btnPlay">Start</button>
       <div class="menu-best"><span id="menuBestLabel">Best</span><b id="menuBest">0</b></div>
+    </div>
+  </section>
+
+  <section class="menu pg" id="powGuide" aria-labelledby="pgTitle" hidden>
+    <header>
+      <h1 id="pgTitle">Power<span>Up</span></h1>
+      <div class="tagline" id="pgStep">1 of 3</div>
+    </header>
+
+    <div class="card pg-page" data-page="0">
+      <h3>What a power is</h3>
+      <p>The small raised number tells you <b>how many 2s to multiply together</b>.</p>
+      <div class="pg-rows">
+        <div><span>2¹</span><span>2</span><b>2</b></div>
+        <div><span>2²</span><span>2 × 2</span><b>4</b></div>
+        <div><span>2³</span><span>2 × 2 × 2</span><b>8</b></div>
+        <div><span>2⁴</span><span>2 × 2 × 2 × 2</span><b>16</b></div>
+      </div>
+      <p>It is not 2 times the number: 2³ is 8, not 6.</p>
+      <p><b>2⁰ = 1.</b> There are no 2s yet, so you are still at 1.</p>
+    </div>
+
+    <div class="card pg-page" data-page="1" hidden>
+      <h3>Keep doubling</h3>
+      <p>Each power is <b>double the one before</b>, so you never need a long sum.</p>
+      <div class="pg-double" aria-label="2 to the 0 is 1, then each power doubles up to 2 to the 8, which is 256">
+        <span>2⁰</span><span>2¹</span><span>2²</span><span>2³</span><span>2⁴</span><span>2⁵</span><span>2⁶</span><span>2⁷</span><span>2⁸</span>
+        <b>1</b><b>2</b><b>4</b><b>8</b><b>16</b><b>32</b><b>64</b><b>128</b><b>256</b>
+      </div>
+      <p>These are the <b>bit values</b>. Read a binary number from the right: the first bit is 2⁰ = 1, the second is 2¹ = 2, and the 8th bit is 2⁷ = 128. Counting starts at 0, so the 8th bit is not 2⁸.</p>
+      <p id="pgMore"></p>
+    </div>
+
+    <div class="card pg-page" data-page="2" hidden>
+      <h3>What the cards ask</h3>
+      <ul class="pg-list">
+        <li><b>Power to number:</b> 2⁵ = ? → 32</li>
+        <li><b>Number to power:</b> how many 2s make 32? Type it in the raised box:
+          <span class="fc-q pg-sample" aria-hidden="true"><span>32</span><span class="op">=</span><span class="pw">2<span class="blank exp">5</span></span></span></li>
+        <li><b>Binary link:</b> a 1 then 3 zeros (1000) → 2³ = 8</li>
+        <li><b>Biggest in n bits:</b> 2⁸ − 1 → 255</li>
+        <li><b>Halve and double:</b> half of 2⁵ → 16</li>
+        <li><b>Power rules</b> (Classic): 8 × 32 = 2³⁺⁵ = 2⁸</li>
+      </ul>
+      <p>Miss one and the card shows the working, then comes back later.</p>
+    </div>
+
+    <div class="pg-nav">
+      <button type="button" class="btn" id="pgBack">Skip</button>
+      <button type="button" class="btn primary" id="pgNext">Next</button>
     </div>
   </section>
 
@@ -664,6 +755,7 @@
 <li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings). Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. Every card has a row of 8 bits, and no box is lit until you light it: you find the right bits from memory. It lights up in full once you answer. <span class="kb-only">Click</span><span class="touch-only">Tap</span> every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left on a take-away card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum (or the ones taken away from 255), then type the answer yourself: both parts have to be right. A wrong box counts as a miss.</li>
         <li>Bit Gym levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
         <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, on fill-the-gap cards a second more for each blank, and on add-up and 255-minus cards a second more when you tap the boxes as well. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
+        <li><b>Power Up:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas. The first time you start Power Up, a short <b>How powers work</b> guide explains what the small raised number means. Open it again from the menu any time.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -680,11 +772,11 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed' };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule'] };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key'], mode: ['stack', 'rush', 'drop', 'sums'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -692,8 +784,11 @@
   };
   const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary', h2d: 'Hex → decimal', d2h: 'Decimal → hex', b2h: 'Binary → hex', h2b: 'Hex → binary' };
   const SHORT_NAMES = { b2d: 'Bin→Dec', d2b: 'Dec→Bin', h2d: 'Hex→Dec', d2h: 'Dec→Hex', b2h: 'Bin→Hex', h2b: 'Hex→Bin' };
-  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop', sums: 'Bit Gym' };
-  const sums = () => segValue('mode') === 'sums';
+  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop', sums: 'Bit Gym', powers: 'Power Up' };
+  // Bit Gym and Power Up are both flashcard games and share one engine; sums() is true for either.
+  const gym = () => segValue('mode') === 'sums';
+  const pow = () => segValue('mode') === 'powers';
+  const sums = () => gym() || pow();
   let sumFocus = false; // a "Practise these" round: only the sums on the progress list, never timed
   const timedSums = () => sums() && !sumFocus && segValue('sumPlay') === 'timed';
   // Bit Gym: how many place values go on one card, and how often a card hides one of them.
@@ -701,7 +796,7 @@
   const SUM_KINDS = ['add', 'gap', 'take', 'fit']; // the ways one sum can be asked
   const KIND_LABEL = { add: 'Add them up', gap: 'Fill the gap', take: 'Take it away', fit: 'Biggest that fits', minus: 'Start from 255' };
   const QUICK_MS = 3000;  // a right answer counts as quick within this, plus 1 s for each number past two
-  const keySet = () => segValue('sumSet') === 'key';
+  const keySet = () => gym() && segValue('sumSet') === 'key';
   const RETRY_GAP = 4;    // a missed sum comes back this many cards later
   const CONFIRM_GAP = 8;  // and once more this many cards after you get it right
   const SUM_NOTES = {
@@ -738,13 +833,16 @@
   if (!Array.isArray(settings.sumKinds)) settings.sumKinds = DEFAULTS.sumKinds.slice();
   settings.sumKinds = DEFAULTS.sumKinds.filter((k) => settings.sumKinds.includes(k));
   if (!settings.sumKinds.length) settings.sumKinds = DEFAULTS.sumKinds.slice();
+  if (!Array.isArray(settings.powKinds)) settings.powKinds = DEFAULTS.powKinds.slice();
+  settings.powKinds = DEFAULTS.powKinds.filter((k) => settings.powKinds.includes(k));
+  if (!settings.powKinds.length) settings.powKinds = DEFAULTS.powKinds.slice();
   settings.sumBits = settings.sumBits !== false;
   settings.sumTap = settings.sumTap !== false;
   if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => (sums() ? `bitstack.best.sums.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
+  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -1121,9 +1219,9 @@
     if (!state.running) text = 'Not running';
     else if (state.paused) text = 'Paused';
     else if (sums() && !timedSums()) {
-      pct = state.sumTotal ? ((state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
+      pct = state.sumTotal ? ((pow() ? state.dealt0 : state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
       const c = state.card;
-      text = c ? `${(state.cardMs / 1000).toFixed(1)} s · aim ${c.target / 1000} s` : 'Practice';
+      text = c && c.kind === 'learn' ? 'New power' : c ? `${(state.cardMs / 1000).toFixed(1)} s · aim ${c.target / 1000} s` : 'Practice';
     } else if (rush() || timedSums()) {
       pct = Math.max(0, (state.timeLeft / RUSH_SECONDS) * 100);
       text = `${Math.max(0, state.timeLeft).toFixed(1)} s left`;
@@ -1269,6 +1367,7 @@
   // Running totals from the left (128 + 64, 128 + 64 + 32 ...) and from the right (2 + 1, 4 + 2 + 1 ...).
   const KEY_RUNS = [...[2, 3, 4, 5, 6, 7, 8].map((n) => PLACES.slice(0, n)), ...[2, 3, 4, 5, 6, 7].map((n) => PLACES.slice(8 - n))];
   function allFacts() {
+    if (pow()) return Array.from({ length: powMax() + 1 }, (_, n) => powFact(n));
     if (keySet()) return KEY_RUNS.map(sumFact);
     const diff = segValue('difficulty');
     const facts = SUM_SIZES[diff].flatMap((k) => combos(k)).map(sumFact);
@@ -1276,11 +1375,13 @@
     return facts;
   }
   function factText(key) {
+    if (key[0] === 'p') return powText(key);
     if (key.startsWith('255-')) { const off = key.slice(4).split('-').map(Number); return `255 − ${off.join(' − ')} = ${255 - addUp(off)}`; }
     const t = key.split('+').map(Number);
     return `${t.join(' + ')} = ${addUp(t)}`;
   }
   function cardText(c) { // the full answer, in the words of the card that was asked
+    if (pow()) return powCardText(c);
     const f = c.fact;
     if (c.kind === 'take') return `${f.total} − ${f.terms[0]} = ${f.total - f.terms[0]}`;
     if (c.kind === 'fit') return `${f.terms[0]} is the biggest that fits in ${f.total}${f.terms[0] < 128 ? ` (${f.terms[0] * 2} is too big)` : ''}`;
@@ -1292,26 +1393,36 @@
     const nums = (/^255(-\d+){1,2}$/.test(k) ? k.slice(4).split('-') : /^\d+(\+\d+)+$/.test(k) ? k.split('+') : []).map(Number);
     return nums.length > 0 && nums.every((n, i) => PLACES.includes(n) && (i === 0 || n < nums[i - 1]));
   };
-  let sumStats = {};
-  try {
-    const saved = JSON.parse(store.get(SUM_STATS_KEY) || '{}');
-    const int = (n) => Number.isInteger(n) && n >= 0;
-    for (const [k, v] of Object.entries(saved && typeof saved === 'object' ? saved : {})) {
-      if (validKey(k) && v && [v.r, v.w, v.s].every(int)) sumStats[k] = { r: v.r, w: v.w, s: v.s, q: v.q === 1 ? 1 : 0, t: int(v.t) ? v.t : 0 };
-    }
-  } catch {}
+  const POW_STATS_KEY = 'bitstack.powers.stats'; // Power Up keeps its own, one entry per power: p0 ... p16
+  const POW_SEEN_KEY = 'bitstack.powers.seen';   // powers past 2^8 that have had their "new power" card
+  function loadStats(storeKey, valid) {
+    const out = {};
+    try {
+      const saved = JSON.parse(store.get(storeKey) || '{}');
+      const int = (n) => Number.isInteger(n) && n >= 0;
+      for (const [k, v] of Object.entries(saved && typeof saved === 'object' ? saved : {})) {
+        if (valid(k) && v && [v.r, v.w, v.s].every(int)) out[k] = { r: v.r, w: v.w, s: v.s, q: v.q === 1 ? 1 : 0, t: int(v.t) ? v.t : 0 };
+      }
+    } catch {}
+    return out;
+  }
+  let sumStats = loadStats(SUM_STATS_KEY, validKey);
+  let powStats = loadStats(POW_STATS_KEY, (k) => /^p(\d|1[0-6])$/.test(k));
+  const curStats = () => (pow() ? powStats : sumStats);
   // r right, w wrong, s rights in a row since the last miss, q last right answer was quick, t its time in tenths of a second
-  const statOf = (key) => sumStats[key] || { r: 0, w: 0, s: 0, q: 0, t: 0 };
+  const statOf = (key) => curStats()[key] || { r: 0, w: 0, s: 0, q: 0, t: 0 };
   const needsWork = (st) => st.w > 0 && st.s < 2;            // missed, and not yet right twice in a row since
   const isSlow = (st) => st.r > 0 && !needsWork(st) && !st.q; // right, but not quickly
   const isKnown = (st) => st.r > 0 && !needsWork(st) && !!st.q;
   const toWorkOn = (st) => needsWork(st) || isSlow(st);
   function recordFact(key, ok, ms, quick) {
-    const st = sumStats[key] || (sumStats[key] = { r: 0, w: 0, s: 0, q: 0, t: 0 });
+    const all = curStats();
+    const st = all[key] || (all[key] = { r: 0, w: 0, s: 0, q: 0, t: 0 });
     if (ok) { st.r++; st.s++; st.q = quick ? 1 : 0; st.t = Math.round(ms / 100); } else { st.w++; st.s = 0; st.q = 0; }
-    store.set(SUM_STATS_KEY, JSON.stringify(sumStats));
+    store.set(pow() ? POW_STATS_KEY : SUM_STATS_KEY, JSON.stringify(all));
   }
   function newSumDeck() { // cards are taken from the end, so facts that need work go last here
+    if (pow()) return newPowDeck();
     const all = allFacts();
     return [...shuffle(all.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(all.filter((f) => toWorkOn(statOf(f.key))))];
   }
@@ -1326,10 +1437,225 @@
   const missedText = (lead) => listText(lead, [...(state.missed || [])]);
   const slowText = (lead) => listText(lead, [...(state.slow || new Map()).keys()].filter((k) => !state.missed.has(k)), (k) => ` (${(state.slow.get(k) / 1000).toFixed(1)} s)`);
 
+  // ---------- Power Up ----------
+  // Flashcards for the powers of two, 2^0 = 1 up to 2^16 = 65,536, on the same
+  // engine as Bit Gym. One fact per power (key p<n>), asked several ways
+  // (settings.powKinds), so it is recalled from every direction:
+  //   val   2^10 = ?                       power -> number
+  //   exp   1024 = 2^?                     number -> power
+  //   bin   a 1 followed by 10 zeros = ?   or: the 11th bit from the right is worth ?
+  //   max   2^8 - 1 = ?                    or: the biggest number 8 bits can hold
+  //   half  half of 2^11 = ?               or: double 2^9 = ?  (no stepping stone given)
+  //   rule  8 x 32 = 2^?                   or: 4096 / 16 = 2^?  (Classic only)
+  // Practice deals every power in play twice a round, two different ways.
+  // Rookie has 2^0 to 2^8 from the start. Pro (to 2^12) and Classic (to 2^16)
+  // start there too and add two new powers at a time, once every power in
+  // play has been answered right twice in a row. A new power is shown
+  // once on a "new power" card, then tested a few cards later and again after.
+  // Nothing is ever shown as a clue before you answer; a miss shows the
+  // working (2^12 = 2^10 x 2^2 = 1024 x 4 = 4096) and the card comes back.
+  const POW_MAX = { rookie: 8, pro: 12, classic: 16 };
+  const POW_BASE = 8; // 2^0 to 2^8: the place values from Bit Stack, plus 256
+  const POW_KINDS = ['val', 'exp', 'bin', 'max', 'half', 'rule'];
+  const POW_LABEL = { val: 'Power to number', exp: 'Number to power', bin: 'Binary link', max: 'Biggest in n bits', half: 'Halve and double', rule: 'Power rules', learn: 'New power' };
+  const POW_NOTES = {
+    rookie: '2⁰ to 2⁸ (1 to 256): the powers behind the 8 bits, all from the start.',
+    pro: 'Up to 2¹² (4096). Starts with 2⁰ to 2⁸, then adds two new powers at a time once you get the ones in play right twice in a row.',
+    classic: 'Up to 2¹⁶ (65,536), plus power rules cards like 8 × 32 = 2^?. New powers are added two at a time.',
+  };
+  const POW_ANCHOR = { 8: 'one byte (8 bits) has 256 values, 0 to 255', 10: 'about a thousand', 16: '16 bits have 65,536 values, 0 to 65,535' };
+  const SUP = '⁰¹²³⁴⁵⁶⁷⁸⁹';
+  const sup = (n) => String(n).split('').map((d) => SUP[d]).join('');
+  const fmt = (n) => (n >= 10000 ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',') : String(n));
+  const ordinal = (k) => k + (k % 10 === 1 && k !== 11 ? 'st' : k % 10 === 2 && k !== 12 ? 'nd' : k % 10 === 3 && k !== 13 ? 'rd' : 'th');
+  const powMax = () => POW_MAX[segValue('difficulty')];
+  const powFact = (n) => ({ key: 'p' + n, n, v: 2 ** n });
+  const powText = (key) => { const n = Number(key.slice(1)); return `2${sup(n)} = ${fmt(2 ** n)}`; };
+  const maxLen = (c) => (!pow() ? 3 : c && (c.kind === 'exp' || c.kind === 'rule') ? 2 : 5);
+  let powSeen = new Set();
+  try { const a = JSON.parse(store.get(POW_SEEN_KEY) || '[]'); if (Array.isArray(a)) for (const n of a) if (Number.isInteger(n) && n > POW_BASE && n <= 16) powSeen.add(n); } catch {}
+  const saveSeen = () => store.set(POW_SEEN_KEY, JSON.stringify([...powSeen].sort((a, b) => a - b)));
+  const learned = (st) => st.s >= 2; // right at least twice in a row, so not missed since
+  // Powers in play: 2^0 to 2^8 always, plus any later power already introduced or answered (Timed deals them all).
+  function powActive() {
+    const out = [];
+    for (let n = 0; n <= powMax(); n++) { const st = statOf('p' + n); if (n <= POW_BASE || powSeen.has(n) || st.r + st.w > 0) out.push(n); }
+    return out;
+  }
+  function powLocked() {
+    const on = new Set(powActive());
+    const out = [];
+    for (let n = 0; n <= powMax(); n++) if (!on.has(n)) out.push(n);
+    return out;
+  }
+  function powSteps(n) { // how to get 2^n from powers you already know
+    const v = 2 ** n;
+    if (n === 0) return '2⁰ = 1: no 2s multiplied together leaves 1, the rightmost bit';
+    if (n === 1) return '2¹ = 2';
+    if (n <= 4) return `2${sup(n)} = ${Array(n).fill(2).join(' × ')} = ${v}`;
+    if (n <= 8) return `2${sup(n)} = 2${sup(n - 1)} × 2 = ${v / 2} × 2 = ${v}`;
+    if (n === 9) return '2⁹ = 2¹⁰ ÷ 2 = 1024 ÷ 2 = 512';
+    if (n === 10) return '2¹⁰ = 1024, about a thousand';
+    return `2${sup(n)} = 2¹⁰ × 2${sup(n - 10)} = 1024 × ${2 ** (n - 10)} = ${fmt(v)}`;
+  }
+  function powCardText(c) { // the working, shown after a miss or a skip
+    const n = c.fact.n, v = c.fact.v, sp = c.spec || {};
+    if (c.kind === 'bin') return sp.pos ? `Bits are counted from 0 on the right, so the ${ordinal(n + 1)} bit is 2${sup(n)} = ${fmt(v)}` : `A 1 followed by ${n} zeros is 2${sup(n)} = ${fmt(v)}`;
+    if (c.kind === 'max') return `2${sup(n)} − 1 = ${fmt(v)} − 1 = ${fmt(v - 1)}, which is ${n} ${n === 1 ? 'one' : 'ones'} in binary`;
+    if (c.kind === 'half') return sp.half ? `Half of 2${sup(n + 1)} = ${fmt(v * 2)} ÷ 2 = ${fmt(v)}` : `Double 2${sup(n - 1)} = ${fmt(v / 2)} × 2 = ${fmt(v)}`;
+    if (c.kind === 'rule') return sp.op === 'x'
+      ? `${fmt(2 ** sp.a)} × ${fmt(2 ** sp.b)} = 2${sup(sp.a)} × 2${sup(sp.b)} = 2${sup(sp.a)}⁺${sup(sp.b)} = 2${sup(n)}`
+      : `${fmt(2 ** sp.a)} ÷ ${fmt(2 ** sp.b)} = 2${sup(sp.a)} ÷ 2${sup(sp.b)} = 2${sup(sp.a)}⁻${sup(sp.b)} = 2${sup(n)}`;
+    return powSteps(n) + (POW_ANCHOR[n] && n !== 10 ? ` · ${POW_ANCHOR[n]}` : '');
+  }
+  function powKindsFor(n) { // the chosen card types that make sense for 2^n at this difficulty
+    const M = powMax();
+    const ok = { val: true, exp: true, bin: true, max: n >= 1, half: n + 1 <= M || n >= 1, rule: segValue('difficulty') === 'classic' && (n >= 2 || (n >= 1 && n + 1 <= M)) };
+    return settings.powKinds.filter((k) => ok[k]);
+  }
+  function nextPowKind(n) { // each pass through the bag asks every chosen type once; the same power is not asked the same way twice running
+    const can = powKindsFor(n);
+    if (!can.length) return 'val';
+    if (!state.kindBag || !state.kindBag.length) state.kindBag = shuffle(settings.powKinds.slice());
+    const not = state.powLast[n];
+    let i = state.kindBag.findIndex((k) => can.includes(k) && (k !== not || can.length === 1));
+    if (i >= 0) return state.kindBag.splice(i, 1)[0];
+    const other = can.filter((k) => k !== not);
+    const from = other.length ? other : can;
+    return from[Math.floor(Math.random() * from.length)];
+  }
+  function makePowCard(item) {
+    const f = item.fact, n = f.n, M = powMax();
+    if (item.learn) return { fact: f, kind: 'learn', stage: -1, answer: null, target: 0 };
+    const keep = item.kind && item.spec && settings.powKinds.includes(item.kind) && powKindsFor(n).includes(item.kind); // a card that comes back is asked the same way
+    const kind = keep ? item.kind : nextPowKind(n);
+    state.powLast[n] = kind;
+    let spec = keep ? item.spec : {};
+    if (!keep) {
+      const coin = Math.random() < 0.5;
+      if (kind === 'bin') spec = { pos: n === 0 || coin };
+      else if (kind === 'max') spec = { words: coin };
+      else if (kind === 'half') { const canHalf = n + 1 <= M, canDouble = n >= 1; spec = { half: canHalf && (!canDouble || coin) }; }
+      else if (kind === 'rule') {
+        const canMul = n >= 2, canDiv = n >= 1 && n + 1 <= M;
+        if (canMul && (!canDiv || coin)) { const lo = n >= 4 ? 2 : 1; const a = lo + Math.floor(Math.random() * (n - 2 * lo + 1)); spec = { op: 'x', a, b: n - a }; } // 8 x 32 rather than 2 x 128 where it can
+        else { const b = 1 + Math.floor(Math.random() * (M - n)); spec = { op: '/', a: n + b, b }; }
+      }
+    }
+    const answer = kind === 'exp' || kind === 'rule' ? n : kind === 'max' ? f.v - 1 : f.v;
+    const extra = { val: 0, exp: 0, bin: 1000, max: 1000, half: 1000, rule: 2000 }[kind]; // a second more for each extra step
+    const target = Math.min(6000, QUICK_MS + 1000 * Math.max(0, String(answer).length - 3) + extra); // and for typing 4 or 5 digits
+    return { fact: f, kind, spec, stage: item.stage, answer, target };
+  }
+  function newPowDeck() { // two passes over the powers in play; in each, the ones that need work are dealt first
+    const ns = timedSums() ? Array.from({ length: powMax() + 1 }, (_, i) => i) : powActive();
+    const facts = ns.map(powFact);
+    const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
+    const first = pass(), second = pass(); // cards are taken from the end
+    if (second.length > 1 && second[second.length - 1].n === first[0].n) [second[0], second[second.length - 1]] = [second[second.length - 1], second[0]];
+    return [...second, ...first];
+  }
+  function maybeUnlock() { // Practice on Pro and Classic: two new powers once the ones in play are all answered right
+    if (!pow() || !state.running || timedSums() || sumFocus || state.learnQueue.length) return;
+    const locked = powLocked();
+    if (!locked.length || !powActive().every((n) => learned(statOf('p' + n)))) return;
+    for (const n of locked.slice(0, 2)) state.learnQueue.push({ fact: powFact(n), learn: true, stage: -1 });
+  }
+  function learnDone() { // the "new power" card has been read: test it a few cards from now, and again later
+    const c = state.card;
+    if (!state.running || state.paused || state.reveal || !c || c.kind !== 'learn') return;
+    state.reveal = true;
+    state.retry.push({ fact: c.fact, due: state.cardNo + 3, stage: -1 }, { fact: c.fact, due: state.cardNo + 9, stage: -1 });
+    state.sumTotal += 2;
+    // Near the end of a round, older powers go in between, so the new one is still tested a few cards later and not straight away.
+    const fresh = new Set([c.fact.n, ...state.learnQueue.map((x) => x.fact.n)]);
+    const fill = shuffle(powActive().filter((m) => !fresh.has(m))).slice(0, Math.max(0, 8 - state.sumDeck.length)).map(powFact);
+    state.sumDeck.unshift(...fill);
+    state.sumTotal += fill.length;
+    nextCard();
+  }
+  function renderPowCard(fresh) {
+    const c = state.card, f = c.fact, n = f.n, sp = c.spec || {};
+    const fc = $('fc');
+    fc.classList.remove('right', 'wrong', 'in');
+    fc.classList.toggle('learn', c.kind === 'learn'); // the power itself first, then the notes and Got it
+    if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
+    $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + POW_LABEL[c.kind];
+    renderStrip(false);
+    const ask = $('fcAsk');
+    ask.textContent = '';
+    ask.hidden = true;
+    const q = $('fcQ');
+    q.innerHTML = '';
+    state.input = null;
+    state.blankEl = null;
+    const add = (cls, text, parent = q) => { const el = document.createElement('span'); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; parent.appendChild(el); return el; };
+    const blank = (parent, label, cls) => {
+      const el = add('blank ' + cls, undefined, parent);
+      state.blankEl = el;
+      if (touchMode) { renderBlank(); return; }
+      const inp = document.createElement('input');
+      inp.inputMode = 'numeric';
+      inp.autocomplete = 'off';
+      inp.maxLength = maxLen(c);
+      inp.placeholder = '?';
+      inp.setAttribute('aria-label', label);
+      inp.value = state.entry;
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.replace(/[^0-9]/g, '').slice(0, maxLen(c)); // commas are fine to type: they just drop out
+        state.entry = inp.value;
+        checkEntry(false);
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkEntry(true); } });
+      el.appendChild(inp);
+      state.input = inp;
+    };
+    const power = (p) => { // 2 with a raised power, or a raised box to type the power in
+      const el = add('pw', '2');
+      if (p === null) blank(el, 'the power', 'exp');
+      else { const s = document.createElement('sup'); s.textContent = p; el.appendChild(s); }
+      return el;
+    };
+    const answerBox = (label) => blank(q, label, 'wide');
+    const words = (text) => { ask.hidden = false; ask.append(text); };
+    if (c.kind === 'learn') {
+      power(n); add('op', '='); add('', fmt(f.v));
+      ask.hidden = false;
+      const line = (text) => { const s = document.createElement('small'); s.textContent = text; ask.appendChild(s); };
+      ask.append(`Double 2${sup(n - 1)} (${fmt(f.v / 2)}) to get ${fmt(f.v)}.`);
+      if (n > 10) line(powSteps(n));
+      line(`In binary: a 1 followed by ${n} zeros.`);
+      if (POW_ANCHOR[n]) line(`2${sup(n)} is ${POW_ANCHOR[n]}.`);
+      line('It comes up again in a few cards.');
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'btn primary learn-go';
+      go.textContent = 'Got it';
+      go.addEventListener('click', learnDone);
+      ask.appendChild(go);
+    } else if (c.kind === 'val') { power(n); add('op', '='); answerBox('the number'); }
+    else if (c.kind === 'exp') { add('', fmt(f.v)); add('op', '='); power(null); }
+    else if (c.kind === 'bin') {
+      words(sp.pos ? `What is the ${ordinal(n + 1)} bit from the right worth?` : `In binary, a 1 followed by ${n} ${n === 1 ? 'zero' : 'zeros'} is worth?`);
+      answerBox('the number');
+    } else if (c.kind === 'max') {
+      if (sp.words) { words(`What is the biggest number ${n} ${n === 1 ? 'bit' : 'bits'} can hold?`); answerBox('the number'); }
+      else { power(n); add('op', '−'); add('', '1'); add('op', '='); answerBox('the number'); }
+    } else if (c.kind === 'half') {
+      add('word', sp.half ? 'half of' : 'double'); power(sp.half ? n + 1 : n - 1); add('op', '='); answerBox('the number');
+    } else if (c.kind === 'rule') {
+      add('', fmt(2 ** sp.a)); add('op', sp.op === 'x' ? '×' : '÷'); add('', fmt(2 ** sp.b)); add('op', '='); power(null);
+    }
+    const note = $('fcNote');
+    note.classList.toggle('good', !!state.noteNext);
+    note.textContent = c.kind === 'learn' ? '' : state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
+    if (fresh) state.noteNext = '';
+  }
+
   let sumToken = 0; // bumped whenever the card changes, so a late timer never swaps the wrong card
   function startSums() {
     sumToken++;
-    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, retry: [], cardNo: 0, cardMs: 0, firstRight: 0, quickFirst: 0, missed: new Set(), slow: new Map(), kindBag: [], noteNext: '' });
+    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, retry: [], cardNo: 0, cardMs: 0, firstRight: 0, quickFirst: 0, missed: new Set(), slow: new Map(), kindBag: [], noteNext: '', learnQueue: [], powLast: {}, dealt0: 0 });
     state.sumDeck = newSumDeck();
     if (sumFocus) {
       const list = state.sumDeck.filter((f) => toWorkOn(statOf(f.key)));
@@ -1337,6 +1663,7 @@
     }
     setGameTag();
     state.sumTotal = state.sumDeck.length;
+    maybeUnlock(); // Power Up: new powers can be due before the first card
     $('overlay').hidden = true;
     best = loadBest();
     syncControls();
@@ -1350,11 +1677,18 @@
     state.cardNo++;
     let item;
     const due = state.retry.findIndex((r) => r.due <= state.cardNo);
-    if (due >= 0) item = state.retry.splice(due, 1)[0];
+    if (pow() && state.learnQueue.length) item = state.learnQueue.shift(); // a new power is shown before anything else
+    else if (due >= 0) item = state.retry.splice(due, 1)[0];
     else if (state.sumDeck.length) item = { fact: state.sumDeck.pop(), stage: -1 };
     else if (state.retry.length) item = state.retry.shift(); // nothing new left, so bring one back early
     else if (timedSums()) { state.sumDeck = newSumDeck(); item = { fact: state.sumDeck.pop(), stage: -1 }; }
     else { roundDone(); return; }
+    if (pow()) {
+      const c = makePowCard(item);
+      if (c.kind === 'learn') { powSeen.add(c.fact.n); saveSeen(); } else if (c.stage < 0) state.dealt0++;
+      setCard(c);
+      return;
+    }
     const f = item.fact;
     const keep = item.kind && (item.kind === 'minus' || keySet() || settings.sumKinds.includes(item.kind)); // a card type switched off since stays off
     const kind = keep ? item.kind : f.off ? 'minus' : keySet() ? 'add' : nextKind();
@@ -1373,6 +1707,9 @@
     else c.answer = f.total;
     const size = f.off ? f.off.length + 1 : kind === 'fit' ? 2 : f.terms.length;
     c.target = Math.min(6000, QUICK_MS + 1000 * (size - 2)) + (kind === 'gap' ? 1000 * c.blanks.length : 0) + (twoPart(c) ? 1000 : 0); // a second more to find every number on the row, and one for each extra blank
+    setCard(c);
+  }
+  function setCard(c) {
     state.card = c;
     state.entry = '';
     state.reveal = false;
@@ -1396,10 +1733,11 @@
     document.activeElement && document.activeElement.blur();
     syncControls();
     sumsHud();
-    const head = `${state.sumTotal} ${state.sumTotal === 1 ? 'sum' : 'sums'} · ${state.firstRight} right first time · ${state.quickFirst} of those quick`;
+    const unit = pow() ? 'card' : 'sum';
+    const head = `${state.sumTotal} ${unit}${state.sumTotal === 1 ? '' : 's'} · ${state.firstRight} right first time · ${state.quickFirst} of those quick`;
     if (sumFocus) {
       const left = allFacts().filter((f) => toWorkOn(statOf(f.key))).length;
-      showOverlay('List done!', `${head}\n${left ? `${left} still on your list. Go again to keep at ${left === 1 ? 'it' : 'them'}.` : 'Your list is clear. Go again plays every sum.'}`, 'Go again');
+      showOverlay('List done!', `${head}\n${left ? `${left} still on your list. Go again to keep at ${left === 1 ? 'it' : 'them'}.` : `Your list is clear. Go again plays every ${pow() ? 'power' : 'sum'}.`}`, 'Go again');
       return;
     }
     showOverlay('Round done!', `${head}${missedText('\nCame back for another go: ') || '\nNothing missed.'}${slowText('\nRight but slow: ')}`, 'Go again');
@@ -1412,12 +1750,13 @@
   // cards by the taps alone, add-up and 255-minus cards by tapping the numbers
   // in the sum and then typing the answer (the taps are never added up for
   // you there, so the sum stays yours). Both parts have to be right.
-  const tapOn = (c) => settings.sumTap && settings.sumBits && !!c;
+  const tapOn = (c) => !pow() && settings.sumTap && settings.sumBits && !!c;
   const twoPart = (c) => tapOn(c) && (c.kind === 'add' || c.kind === 'minus'); // tap the numbers, then type the answer
   const needTaps = (c) => new Set((c.kind === 'take' ? PLACES.filter((p) => c.answer & p) : c.kind === 'minus' ? c.fact.off : c.kind === 'fit' ? [c.answer] : c.fact.terms).map((p) => PLACES.indexOf(p)));
   const tapsRight = (c) => { const need = needTaps(c); return state.taps.size === need.size && [...state.taps].every((i) => need.has(i)); };
   function renderStrip(solved) {
     const el = $('fcStrip');
+    if (pow()) { el.hidden = true; el.innerHTML = ''; return; } // Power Up cards have no row of bits
     el.hidden = !settings.sumBits;
     el.innerHTML = '';
     const c = state.card;
@@ -1499,10 +1838,11 @@
     return true;
   }
   function renderCard(fresh) {
+    if (pow()) { renderPowCard(fresh); return; }
     const c = state.card;
     const f = c.fact;
     const fc = $('fc');
-    fc.classList.remove('right', 'wrong', 'in');
+    fc.classList.remove('right', 'wrong', 'in', 'learn');
     if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
     $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + KIND_LABEL[c.kind];
     renderStrip(false);
@@ -1592,6 +1932,13 @@
   function checkEntry(force, building) { // building: a tapped total on its way up is never a wrong answer by itself
     if (!state.running || state.paused || state.reveal) return;
     const c = state.card;
+    if (pow()) {
+      if (c.kind === 'learn') { if (force) learnDone(); return; }
+      if (state.entry === '') return;
+      if (Number(state.entry) === c.answer) rightCard();
+      else if (force || state.entry.length >= maxLen(c)) missCard('Not quite.');
+      return;
+    }
     if (c.kind === 'gap') {
       if (state.entry === '') { if (force && state.taps.size) missCard('Not quite.'); return; } // checking boxes that do not add up is a miss
       const v = Number(state.entry);
@@ -1620,9 +1967,10 @@
   function sumsKey(k) {
     if (state.reveal) return;
     if (k === 'ok') { checkEntry(true); return; }
+    if (state.card && state.card.kind === 'learn') return;
     untap();
     if (k === 'del') state.entry = state.entry.slice(0, -1);
-    else if (/^[0-9]$/.test(k) && state.entry.length < 3) state.entry += k;
+    else if (/^[0-9]$/.test(k) && state.entry.length < maxLen(state.card)) state.entry += k;
     else return;
     renderBlank();
     checkEntry(false);
@@ -1631,7 +1979,7 @@
     const t = sumToken;
     setTimeout(() => { if (sumToken === t) nextCard(); }, ms);
   }
-  const again = (c, gap, stage) => state.retry.push({ fact: c.fact, kind: c.kind, blanks: c.blanks, open: c.open, due: state.cardNo + gap, stage });
+  const again = (c, gap, stage) => state.retry.push({ fact: c.fact, kind: c.kind, spec: c.spec, blanks: c.blanks, open: c.open, due: state.cardNo + gap, stage });
   function rightCard() {
     const c = state.card;
     const ms = state.cardMs;
@@ -1641,6 +1989,7 @@
     state.streak++;
     if (state.streak > state.bestStreak) state.bestStreak = state.streak;
     recordFact(c.fact.key, true, ms, quick);
+    maybeUnlock();
     if (quick) state.slow.delete(c.fact.key); else state.slow.set(c.fact.key, ms);
     if (c.stage < 0) { state.firstRight++; if (quick) state.quickFirst++; }
     else if (c.stage === 0) again(c, CONFIRM_GAP, 1); // once more, a little later
@@ -1663,17 +2012,18 @@
     state.missed.add(c.fact.key);
     again(c, RETRY_GAP, 0);
     if (c.kind === 'gap') renderCard(false);
-    else if (state.input) { state.input.value = c.answer; state.input.disabled = true; }
-    else { state.blankEl.textContent = c.answer; state.blankEl.classList.remove('empty'); }
+    else if (state.input) { state.input.maxLength = 6; state.input.value = pow() ? fmt(c.answer) : c.answer; state.input.disabled = true; }
+    else { state.blankEl.textContent = pow() ? fmt(c.answer) : c.answer; state.blankEl.classList.remove('empty'); }
     $('fc').classList.add('wrong');
     renderStrip(true);
     $('fcNote').classList.remove('good');
     $('fcNote').textContent = `${msg || 'Skipped.'} ${cardText(c)} · it will come back`;
     sumsHud();
-    later(1900);
+    later(pow() && !timedSums() ? 3200 : 1900); // Power Up's working takes a moment longer to read
   }
   function skipCard() {
     if (!state.running || state.paused || state.reveal || !state.card) return;
+    if (state.card.kind === 'learn') { learnDone(); return; }
     missCard('');
   }
   function sumsHud() {
@@ -1684,7 +2034,7 @@
     if (mine > best && !sumFocus) { best = mine; store.set(bestKey(), best); } // a streak on a short practice list is not a best
     $('best').textContent = best;
     const back = state.retry.length ? ` · ${state.retry.length} coming back` : '';
-    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
+    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${pow() ? state.dealt0 || 0 : Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
     $('boardWrap').classList.toggle('danger', state.running && timedSums() && state.timeLeft <= 10);
   }
   $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
@@ -1695,8 +2045,8 @@
   let progTab = 'missed', progAll = false, progSet = '';
   function renderProgress() {
     const all = allFacts();
-    const setId = keySet() ? 'key' : segValue('difficulty');
-    const name = keySet() ? 'Key sums' : DIFF_NAMES[setId];
+    const setId = (pow() ? 'powers.' : '') + (keySet() ? 'key' : segValue('difficulty'));
+    const name = keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')];
     if (setId !== progSet) { progSet = setId; progAll = false; }
     const stats = all.map((f) => ({ key: f.key, st: statOf(f.key) }));
     const known = stats.filter((x) => isKnown(x.st)).length;
@@ -1710,9 +2060,10 @@
     if (!lists[progTab].length && work) { progTab = lists.missed.length ? 'missed' : 'slow'; progAll = false; } // never open on an empty list when the other has sums
     $('progHead').textContent = `${known} of ${all.length} known`;
     $('progFill').style.width = (known / all.length) * 100 + '%';
-    $('progSummary').textContent = !seen
+    const toCome = pow() ? powLocked().length : 0;
+    $('progSummary').textContent = (!seen
       ? `Nothing tracked yet for ${name}. Play a round first.`
-      : `${name}: ${known} of ${all.length} known · ${lists.missed.length} missed · ${lists.slow.length} slow`;
+      : `${name}: ${known} of ${all.length} known · ${lists.missed.length} missed · ${lists.slow.length} slow`) + (toCome ? ` · ${toCome} new ${toCome === 1 ? 'power' : 'powers'} still to come` : '');
     $('progTabs').hidden = !work;
     for (const b of document.querySelectorAll('#progTabs .btn')) {
       const t = b.dataset.tab;
@@ -1736,9 +2087,12 @@
     $('progMore').hidden = rows.length <= 5;
     $('progMore').textContent = progAll ? 'Show fewer' : `Show all ${rows.length}`;
     $('progPractise').hidden = !work;
-    $('progPractise').textContent = work === 1 ? 'Practise this 1 sum' : `Practise these ${work} sums`;
+    const unit = pow() ? 'power' : 'sum';
+    $('progPractise').textContent = work === 1 ? `Practise this 1 ${unit}` : `Practise these ${work} ${unit}s`;
+    $('progNote').textContent = `Known means right and quick. Missed and slow ${unit}s are dealt first next time.`;
     $('progNote').hidden = !seen;
-    $('progReset').hidden = !Object.keys(sumStats).length;
+    $('progTabs').setAttribute('aria-label', `Which ${unit}s to list`);
+    $('progReset').hidden = !Object.keys(curStats()).length && !(pow() && powSeen.size);
   }
   for (const b of document.querySelectorAll('#progTabs .btn')) b.addEventListener('click', () => { progTab = b.dataset.tab; progAll = false; renderProgress(); });
   $('progMore').addEventListener('click', () => { progAll = !progAll; renderProgress(); });
@@ -1746,15 +2100,15 @@
   $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
     const btn = $('progReset');
     if (!resetArmed) {
-      btn.textContent = 'Tap again to clear all Bit Gym progress';
+      btn.textContent = `Tap again to clear all ${pow() ? 'Power Up' : 'Bit Gym'} progress`;
       resetArmed = setTimeout(() => { resetArmed = 0; btn.textContent = 'Reset progress'; }, 4000);
       return;
     }
     clearTimeout(resetArmed);
     resetArmed = 0;
     btn.textContent = 'Reset progress';
-    sumStats = {};
-    store.set(SUM_STATS_KEY, '{}');
+    if (pow()) { powStats = {}; store.set(POW_STATS_KEY, '{}'); powSeen = new Set(); saveSeen(); }
+    else { sumStats = {}; store.set(SUM_STATS_KEY, '{}'); }
     renderProgress();
   });
 
@@ -1824,10 +2178,15 @@
     $('sumsCard').hidden = !s;
     $('progCard').hidden = !s;
     const key = s && keySet();
-    $('sumSetCard').hidden = !s;
+    $('sumSetCard').hidden = !gym();
     $('sumSetNote').textContent = key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
-    for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !s;
+    for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
+    $('powKindsRow').hidden = !pow();
+    $('powGuideBtn').hidden = !pow();
+    $('guidesRow').hidden = pow(); // no place values on Power Up cards
+    for (const b of document.querySelectorAll('#powKinds .chip')) b.setAttribute('aria-pressed', String(settings.powKinds.includes(b.dataset.kind)));
+    $('powKindsNote').textContent = segValue('difficulty') === 'classic' ? 'Tap to include or leave out. Cards are shared evenly between the types you pick.' : 'Tap to include or leave out. Power rules cards only come up on Classic.';
     $('blanksRow').classList.toggle('disabled', key || !settings.sumKinds.includes('gap'));
     for (const b of document.querySelectorAll('#blanksRow .btn')) b.disabled = key || !settings.sumKinds.includes('gap');
     $('chkTap').checked = settings.sumTap;
@@ -1838,7 +2197,7 @@
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('chkBits').checked = settings.sumBits;
     for (const id of ['mixTypesRow', 'balanceRow']) $(id).hidden = s;
-    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
+    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
     if (s) renderProgress();
@@ -1862,6 +2221,15 @@
     const on = settings.sumKinds.includes(k);
     if (on && settings.sumKinds.length === 1) return; // keep at least one
     settings.sumKinds = SUM_KINDS.filter((x) => (x === k ? !on : settings.sumKinds.includes(x)));
+    state.kindBag = [];
+    applySettingsUI();
+    saveSettings();
+  });
+  for (const b of document.querySelectorAll('#powKinds .chip')) b.addEventListener('click', () => {
+    const k = b.dataset.kind;
+    const on = settings.powKinds.includes(k);
+    if (on && settings.powKinds.length === 1) return; // keep at least one
+    settings.powKinds = POW_KINDS.filter((x) => (x === k ? !on : settings.powKinds.includes(x)));
     state.kindBag = [];
     applySettingsUI();
     saveSettings();
@@ -1923,6 +2291,7 @@
   }
   function showMenu() {
     sumFocus = false;
+    $('powGuide').hidden = true;
     sumToken++;
     state.running = false;
     state.paused = false;
@@ -1943,8 +2312,38 @@
     else showMenu();
   }
   window.addEventListener('popstate', () => { pushedGame = false; if (inGame()) showMenu(); });
-  $('btnPlay').addEventListener('click', () => { sumFocus = false; showGame(); });
-  $('progPractise').addEventListener('click', () => { sumFocus = true; showGame(); });
+  // "How powers work": three short pages, shown by itself the first time
+  // Power Up is started on this device, and from the menu any time after.
+  // Not timed, and it touches no scores or progress.
+  const POW_INTRO_KEY = 'bitstack.powers.intro';
+  let pgPage = 0, pgThenPlay = false;
+  function showPowGuide(thenPlay) {
+    pgThenPlay = thenPlay;
+    pgPage = 0;
+    const diff = segValue('difficulty');
+    $('pgMore').textContent = diff === 'rookie' ? 'On Rookie, these are all the powers.' : `Bigger powers, up to 2${sup(POW_MAX[diff])}, come later, two at a time. Each one is shown on a "New power" card before it is tested.`;
+    $('menu').hidden = true;
+    $('powGuide').hidden = false;
+    renderPowGuide();
+    window.scrollTo(0, 0);
+  }
+  function renderPowGuide() {
+    for (const el of document.querySelectorAll('.pg-page')) el.hidden = Number(el.dataset.page) !== pgPage;
+    $('pgStep').textContent = `${pgPage + 1} of 3`;
+    $('pgBack').textContent = pgPage ? 'Back' : pgThenPlay ? 'Skip' : 'Close';
+    $('pgNext').textContent = pgPage < 2 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
+  }
+  function closePowGuide(play) {
+    store.set(POW_INTRO_KEY, '1');
+    $('powGuide').hidden = true;
+    if (play) showGame(); else { $('menu').hidden = false; window.scrollTo(0, 0); }
+  }
+  $('pgBack').addEventListener('click', () => { if (pgPage) { pgPage--; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
+  $('pgNext').addEventListener('click', () => { if (pgPage < 2) { pgPage++; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
+  $('powGuideBtn').addEventListener('click', () => showPowGuide(false));
+  const play = () => { if (pow() && !store.get(POW_INTRO_KEY)) showPowGuide(true); else showGame(); };
+  $('btnPlay').addEventListener('click', () => { sumFocus = false; play(); });
+  $('progPractise').addEventListener('click', () => { sumFocus = true; play(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
 
   // ---------- controls ----------
@@ -1971,6 +2370,9 @@
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       pressKey(k === 'Backspace' ? 'del' : k === 'Enter' ? 'ok' : k.toUpperCase());
+    } else if (pow() && k === 'Enter' && state.running && !state.paused && state.card && state.card.kind === 'learn') {
+      e.preventDefault();
+      learnDone();
     } else if (sums() && /^[0-9]$/.test(k) && state.running && !state.paused && state.input && e.target !== state.input) {
       state.input.focus({ preventScroll: true }); // typing after clicking a setting still lands in the answer box
     } else if (k === 'h' || k === 'H') {
