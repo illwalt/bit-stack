@@ -436,6 +436,23 @@
   .fc-q .pw .blank.exp { font-size: max(.6em, 22px); min-width: 2.4ch; height: 1.45em; margin: -.2em 0 0 .12em; }
   .fc-q .word { font: 400 max(.45em, 15px)/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
   .blank.wide { min-width: 5.8ch; }
+  /* Power Up: "How powers work" pages */
+  .guide-open { width: 100%; min-height: 44px; }
+  .pg p { margin: 0 0 10px; }
+  .pg p:last-child { margin-bottom: 0; }
+  .pg-rows { display: grid; gap: 4px; margin: 4px 0 12px; }
+  .pg-rows div { display: grid; grid-template-columns: 3.2em 1fr auto; gap: 10px; align-items: baseline; padding: 6px 10px; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); font-variant-numeric: tabular-nums; }
+  .pg-rows span:first-child { color: var(--accent); font-weight: 500; }
+  .pg-rows span:nth-child(2) { color: var(--muted); }
+  .pg-double { display: grid; grid-template-columns: repeat(9, 1fr); gap: 4px 3px; margin: 4px 0 12px; text-align: center; font-variant-numeric: tabular-nums; }
+  .pg-double span { color: var(--accent); font-size: 12px; }
+  .pg-double b { font-weight: 500; font-size: 12px; letter-spacing: -.03em; padding: 6px 0; border: 1px solid var(--line); border-radius: 5px; background: var(--panel-2); }
+  .pg-list { margin: 0 0 10px; padding-left: 18px; }
+  .pg-list li { margin: 0 0 8px; }
+  .pg-sample { font-size: 26px; justify-content: flex-start; margin: 6px 0 2px; }
+  .pg-sample .blank { box-shadow: none; }
+  .pg-nav { display: flex; gap: 8px; }
+  .pg-nav .btn { flex: 1 1 0; min-height: 48px; }
   .fc.learn .fc-kind { order: -2; }
   .fc.learn .fc-q { order: -1; }
   .fc.learn .fc-note { display: none; }
@@ -505,6 +522,8 @@
       </div>
       <div class="level-note" id="diffNote"></div>
     </div>
+
+    <button type="button" class="btn guide-open" id="powGuideBtn" hidden>How powers work</button>
 
     <details class="card more" id="progCard" hidden>
       <summary>Your progress<span class="prog-head" id="progHead"></span></summary>
@@ -607,6 +626,56 @@
     </div>
   </section>
 
+  <section class="menu pg" id="powGuide" aria-labelledby="pgTitle" hidden>
+    <header>
+      <h1 id="pgTitle">Power<span>Up</span></h1>
+      <div class="tagline" id="pgStep">1 of 3</div>
+    </header>
+
+    <div class="card pg-page" data-page="0">
+      <h3>What a power is</h3>
+      <p>The small raised number tells you <b>how many 2s to multiply together</b>.</p>
+      <div class="pg-rows">
+        <div><span>2¹</span><span>2</span><b>2</b></div>
+        <div><span>2²</span><span>2 × 2</span><b>4</b></div>
+        <div><span>2³</span><span>2 × 2 × 2</span><b>8</b></div>
+        <div><span>2⁴</span><span>2 × 2 × 2 × 2</span><b>16</b></div>
+      </div>
+      <p>It is not 2 times the number: 2³ is 8, not 6.</p>
+      <p><b>2⁰ = 1.</b> There are no 2s yet, so you are still at 1.</p>
+    </div>
+
+    <div class="card pg-page" data-page="1" hidden>
+      <h3>Keep doubling</h3>
+      <p>Each power is <b>double the one before</b>, so you never need a long sum.</p>
+      <div class="pg-double" aria-label="2 to the 0 is 1, then each power doubles up to 2 to the 8, which is 256">
+        <span>2⁰</span><span>2¹</span><span>2²</span><span>2³</span><span>2⁴</span><span>2⁵</span><span>2⁶</span><span>2⁷</span><span>2⁸</span>
+        <b>1</b><b>2</b><b>4</b><b>8</b><b>16</b><b>32</b><b>64</b><b>128</b><b>256</b>
+      </div>
+      <p>These are the <b>bit values</b>. Read a binary number from the right: the first bit is 2⁰ = 1, the second is 2¹ = 2, and the 8th bit is 2⁷ = 128. Counting starts at 0, so the 8th bit is not 2⁸.</p>
+      <p id="pgMore"></p>
+    </div>
+
+    <div class="card pg-page" data-page="2" hidden>
+      <h3>What the cards ask</h3>
+      <ul class="pg-list">
+        <li><b>Power to number:</b> 2⁵ = ? → 32</li>
+        <li><b>Number to power:</b> how many 2s make 32? Type it in the raised box:
+          <span class="fc-q pg-sample" aria-hidden="true"><span>32</span><span class="op">=</span><span class="pw">2<span class="blank exp">5</span></span></span></li>
+        <li><b>Binary link:</b> a 1 then 3 zeros (1000) → 2³ = 8</li>
+        <li><b>Biggest in n bits:</b> 2⁸ − 1 → 255</li>
+        <li><b>Halve and double:</b> half of 2⁵ → 16</li>
+        <li><b>Power rules</b> (Classic): 8 × 32 = 2³⁺⁵ = 2⁸</li>
+      </ul>
+      <p>Miss one and the card shows the working, then comes back later.</p>
+    </div>
+
+    <div class="pg-nav">
+      <button type="button" class="btn" id="pgBack">Skip</button>
+      <button type="button" class="btn primary" id="pgNext">Next</button>
+    </div>
+  </section>
+
   <main class="game" id="gameScreen" hidden>
     <header>
       <h1>Bit<span>Stack</span></h1>
@@ -686,7 +755,7 @@
 <li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings). Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. Every card has a row of 8 bits, and no box is lit until you light it: you find the right bits from memory. It lights up in full once you answer. <span class="kb-only">Click</span><span class="touch-only">Tap</span> every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left on a take-away card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum (or the ones taken away from 255), then type the answer yourself: both parts have to be right. A wrong box counts as a miss.</li>
         <li>Bit Gym levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
         <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, on fill-the-gap cards a second more for each blank, and on add-up and 255-minus cards a second more when you tap the boxes as well. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
-        <li><b>Power Up:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas.</li>
+        <li><b>Power Up:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas. The first time you start Power Up, a short <b>How powers work</b> guide explains what the small raised number means. Open it again from the menu any time.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -2114,6 +2183,7 @@
     $('diffCard').classList.toggle('disabled', key);
     for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
     $('powKindsRow').hidden = !pow();
+    $('powGuideBtn').hidden = !pow();
     $('guidesRow').hidden = pow(); // no place values on Power Up cards
     for (const b of document.querySelectorAll('#powKinds .chip')) b.setAttribute('aria-pressed', String(settings.powKinds.includes(b.dataset.kind)));
     $('powKindsNote').textContent = segValue('difficulty') === 'classic' ? 'Tap to include or leave out. Cards are shared evenly between the types you pick.' : 'Tap to include or leave out. Power rules cards only come up on Classic.';
@@ -2221,6 +2291,7 @@
   }
   function showMenu() {
     sumFocus = false;
+    $('powGuide').hidden = true;
     sumToken++;
     state.running = false;
     state.paused = false;
@@ -2241,8 +2312,38 @@
     else showMenu();
   }
   window.addEventListener('popstate', () => { pushedGame = false; if (inGame()) showMenu(); });
-  $('btnPlay').addEventListener('click', () => { sumFocus = false; showGame(); });
-  $('progPractise').addEventListener('click', () => { sumFocus = true; showGame(); });
+  // "How powers work": three short pages, shown by itself the first time
+  // Power Up is started on this device, and from the menu any time after.
+  // Not timed, and it touches no scores or progress.
+  const POW_INTRO_KEY = 'bitstack.powers.intro';
+  let pgPage = 0, pgThenPlay = false;
+  function showPowGuide(thenPlay) {
+    pgThenPlay = thenPlay;
+    pgPage = 0;
+    const diff = segValue('difficulty');
+    $('pgMore').textContent = diff === 'rookie' ? 'On Rookie, these are all the powers.' : `Bigger powers, up to 2${sup(POW_MAX[diff])}, come later, two at a time. Each one is shown on a "New power" card before it is tested.`;
+    $('menu').hidden = true;
+    $('powGuide').hidden = false;
+    renderPowGuide();
+    window.scrollTo(0, 0);
+  }
+  function renderPowGuide() {
+    for (const el of document.querySelectorAll('.pg-page')) el.hidden = Number(el.dataset.page) !== pgPage;
+    $('pgStep').textContent = `${pgPage + 1} of 3`;
+    $('pgBack').textContent = pgPage ? 'Back' : pgThenPlay ? 'Skip' : 'Close';
+    $('pgNext').textContent = pgPage < 2 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
+  }
+  function closePowGuide(play) {
+    store.set(POW_INTRO_KEY, '1');
+    $('powGuide').hidden = true;
+    if (play) showGame(); else { $('menu').hidden = false; window.scrollTo(0, 0); }
+  }
+  $('pgBack').addEventListener('click', () => { if (pgPage) { pgPage--; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
+  $('pgNext').addEventListener('click', () => { if (pgPage < 2) { pgPage++; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
+  $('powGuideBtn').addEventListener('click', () => showPowGuide(false));
+  const play = () => { if (pow() && !store.get(POW_INTRO_KEY)) showPowGuide(true); else showGame(); };
+  $('btnPlay').addEventListener('click', () => { sumFocus = false; play(); });
+  $('progPractise').addEventListener('click', () => { sumFocus = true; play(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
 
   // ---------- controls ----------
