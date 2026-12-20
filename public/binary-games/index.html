@@ -535,6 +535,7 @@
       <div class="seg" role="group" aria-labelledby="sumSetLabel" data-setting="sumSet">
         <button type="button" class="btn" data-value="all" id="sumSetAll">All sums</button>
         <button type="button" class="btn" data-value="key" id="sumSetKey">Key sums</button>
+        <button type="button" class="btn" data-value="letters" id="sumSetLetters" hidden>A to F</button>
       </div>
       <div class="level-note" id="sumSetNote"></div>
     </div>
@@ -867,7 +868,7 @@
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { sumBase: ['bin', 'hex'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { sumBase: ['bin', 'hex'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key', 'letters'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -898,7 +899,10 @@
   const SUM_KINDS = ['add', 'gap', 'take', 'fit']; // the ways one sum can be asked
   const KIND_LABEL = { add: 'Add them up', gap: 'Fill the gap', take: 'Take it away', fit: 'Biggest that fits', minus: 'Start from 255' };
   const QUICK_MS = 3000;  // a right answer counts as quick within this, plus 1 s for each number past two
-  const keySet = () => gymMode() && segValue('sumSet') === 'key'; // Key sums, or Key numbers on the hex side
+  const lettersSet = () => hx() && segValue('sumSet') === 'letters'; // hex only: just A to F, over and over
+  const keySet = () => gymMode() && (segValue('sumSet') === 'key' || lettersSet()); // a fixed set: Key sums, Key numbers or A to F
+  const setKey = () => (lettersSet() ? 'letters' : 'key');
+  const setName = () => (lettersSet() ? 'A to F' : hx() ? 'Key numbers' : 'Key sums');
   const RETRY_GAP = 4;    // a missed sum comes back this many cards later
   const CONFIRM_GAP = 8;  // and once more this many cards after you get it right
   const SUM_NOTES = {
@@ -948,10 +952,11 @@
   if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
   if (STACK_MODES.includes(settings.mode)) settings.stackMode = settings.mode; // the Bit Stack mode to come back to
   if (!STACK_MODES.includes(settings.stackMode)) settings.stackMode = 'stack';
+  if (settings.sumBase !== 'hex' && settings.sumSet === 'letters') settings.sumSet = 'all'; // A to F is a hex set
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : hx() ? 'hex' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
+  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : hx() ? 'hex' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? setKey() : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -1839,6 +1844,7 @@
   const hexFact = (key) => { const t = key[0], r = key.slice(1); return t === 'z' ? { key, t, i: Number(r) } : t === 'k' ? { key, t, hex: r, v: parseInt(r, 16) } : { key, t, x: parseInt(r, 16) }; };
   function hexFacts() {
     const digits = [...HEXD].map((d) => 'd' + d);
+    if (lettersSet()) return digits.slice(10).map(hexFact);
     if (keySet()) return [...digits.slice(10), ...HEX_MARKS.map((h) => 'k' + h)].map(hexFact);
     const diff = segValue('difficulty');
     const table = (t) => [...HEXD.slice(1)].map((d) => t + d);
@@ -1858,6 +1864,7 @@
   function newHexDeck() { // facts that need work are dealt first (cards are taken from the end); short decks go round twice
     const facts = hexDeckFacts();
     const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
+    if (lettersSet()) return [...pass(), ...pass(), ...pass(), ...pass()].filter((f, i, a) => !i || a[i - 1].key !== f.key); // A to F four times over, never the same letter twice running
     return facts.length <= 20 ? [...pass(), ...pass()] : pass();
   }
   const HEX_SEEN_KEY = 'bitstack.hex.seen'; // letters that have had their "new letter" card
@@ -2506,8 +2513,8 @@
   let progTab = 'missed', progAll = false, progSet = '';
   function renderProgress() {
     const all = allFacts();
-    const setId = (pow() ? 'powers.' : hx() ? 'hex.' : '') + (keySet() ? 'key' : segValue('difficulty'));
-    const name = keySet() ? (hx() ? 'Key numbers' : 'Key sums') : DIFF_NAMES[segValue('difficulty')];
+    const setId = (pow() ? 'powers.' : hx() ? 'hex.' : '') + (keySet() ? setKey() : segValue('difficulty'));
+    const name = keySet() ? setName() : DIFF_NAMES[segValue('difficulty')];
     if (setId !== progSet) { progSet = setId; progAll = false; }
     const stats = all.map((f) => ({ key: f.key, st: statOf(f.key) }));
     const known = stats.filter((x) => isKnown(x.st)).length;
@@ -2650,12 +2657,14 @@
     $('sumSetLabel').textContent = h ? 'Which cards' : 'Which sums';
     $('sumSetAll').textContent = h ? 'All cards' : 'All sums';
     $('sumSetKey').textContent = h ? 'Key numbers' : 'Key sums';
+    $('sumSetLetters').hidden = !h;
+    const az = lettersSet();
     $('hexKindsRow').hidden = !h;
     $('hexGuideBtn').hidden = !h;
     $('hexKindsRow').classList.toggle('disabled', key);
-    $('hexKindsNote').textContent = key ? 'Key numbers are always asked as hex to and from decimal.' : segValue('difficulty') === 'rookie' ? 'Tap to include or leave out. Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : 'Tap to include or leave out.';
+    $('hexKindsNote').textContent = az ? 'A to F cards are always letter to number and number to letter.' : key ? 'Key numbers are always asked as hex to and from decimal.' : segValue('difficulty') === 'rookie' ? 'Tap to include or leave out. Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : 'Tap to include or leave out.';
     for (const b of document.querySelectorAll('#hexKinds .chip')) { b.setAttribute('aria-pressed', String(settings.hexKinds.includes(b.dataset.kind))); b.disabled = key; }
-    $('sumSetNote').textContent = h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
+    $('sumSetNote').textContent = az ? 'Only the six letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Asked both ways, over and over, until they stick.' : h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
     for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
     $('powKindsRow').hidden = !pow();
@@ -2673,13 +2682,14 @@
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('chkBits').checked = settings.sumBits;
     for (const id of ['mixTypesRow', 'balanceRow']) $(id).hidden = s;
-    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
+    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
     if (s) renderProgress();
   }
   for (const b of document.querySelectorAll('[data-setting] > [data-value]')) b.addEventListener('click', () => {
     settings[b.parentElement.dataset.setting] = b.dataset.value;
+    if (settings.sumBase !== 'hex' && settings.sumSet === 'letters') settings.sumSet = 'all';
     if (STACK_MODES.includes(settings.mode)) settings.stackMode = settings.mode;
     state.deck = []; state.kindBag = []; applySettingsUI(); saveSettings();
   });
@@ -2781,7 +2791,7 @@
   }
   function setGameTag() {
     const s = sums();
-    $('gameTag').innerHTML = `<b>${modeName()}</b> · ${s && keySet() ? (hx() ? 'Key numbers' : 'Key sums') : DIFF_NAMES[segValue('difficulty')]} · ${s ? (sumFocus ? 'Practice list' : timedSums() ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
+    $('gameTag').innerHTML = `<b>${modeName()}</b> · ${s && keySet() ? setName() : DIFF_NAMES[segValue('difficulty')]} · ${s ? (sumFocus ? 'Practice list' : timedSums() ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
   }
   function showMenu() {
     sumFocus = false;
@@ -2862,7 +2872,8 @@
       const on = (k) => !key && settings.hexKinds.includes(k);
       const tips = [timedSums() ? '<b>Timed:</b> answer as many as you can in 90 seconds.' : '<b>Practice:</b> no timer. Each letter A to F gets a "new letter" card the first time it comes up.'];
       tips.push('<b>0x</b> in front of a number just means it is hex. Type letters in capitals or small, it does not matter.');
-      if (key) tips.push('<b>Key numbers</b> are the 17 worth knowing by heart: A to F, and landmarks like 0x7F = 127 and 0xFF = 255.');
+      if (lettersSet()) tips.push('<b>A to F</b> is just the six letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. You get the letter and type the number, or the number and type the letter.');
+      else if (key) tips.push('<b>Key numbers</b> are the 17 worth knowing by heart: A to F, and landmarks like 0x7F = 127 and 0xFF = 255.');
       if (on('bits')) tips.push(`<b>Hex and bits:</b> every hex digit is 4 bits (8 4 2 1). ${kb('Click', 'Tap')} the boxes to light the bits, one digit at a time. No box is lit for you.`);
       if (diff !== 'rookie' && !key && (on('tab') || on('h2d') || on('d2h') || on('place'))) tips.push(diff === 'classic' ? '<b>Places:</b> from the right they are worth 1, 16, 256 and 4096, so 0x1234 = 4096 + 512 + 48 + 4 = 4660.' : '<b>Places:</b> the left digit counts 16s and the right digit counts 1s, so 0xC8 = 12 × 16 + 8 = 200.');
       if (diff === 'classic' && on('d2h')) tips.push('<b>Decimal to hex</b> goes one step at a time: how many 4096s fit, then how many 256s, then how many 16s.');
