@@ -539,7 +539,7 @@
           <input type="checkbox" class="switch" id="chkBits">
         </div>
         <div class="setting" id="tapRow">
-          <label for="chkTap">Tap the bits to answer<small>On fill-the-gap, biggest-that-fits and take-away cards. Typing still works.</small></label>
+          <label for="chkTap">Tap the bits to answer<small>On every card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum, then type the answer.</small></label>
           <input type="checkbox" class="switch" id="chkTap">
         </div>
         <div class="setting" id="guidesRow">
@@ -661,9 +661,9 @@
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
         <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
-<li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings), and its row of bits stays unlit until you answer. Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. The row of bits on each card shows where every number sits; a dashed ? is a bit you have not worked out yet. On fill-the-gap, biggest-that-fits and take-away cards you can <span class="kb-only">click</span><span class="touch-only">tap</span> the boxes instead of typing: every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left. Add-up and 255-minus cards are typed, so the sum stays yours to do.</li>
+<li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings). Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. Every card has a row of 8 bits, and no box is lit until you light it: you find the right bits from memory. It lights up in full once you answer. <span class="kb-only">Click</span><span class="touch-only">Tap</span> every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left on a take-away card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum (or the ones taken away from 255), then type the answer yourself: both parts have to be right. A wrong box counts as a miss.</li>
         <li>Bit Gym levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
-        <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, and on fill-the-gap cards a second more for each blank. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
+        <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, on fill-the-gap cards a second more for each blank, and on add-up and 255-minus cards a second more when you tap the boxes as well. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -1372,7 +1372,7 @@
     else if (kind === 'fit') c.answer = f.terms[0];
     else c.answer = f.total;
     const size = f.off ? f.off.length + 1 : kind === 'fit' ? 2 : f.terms.length;
-    c.target = Math.min(6000, QUICK_MS + 1000 * (size - 2)) + (kind === 'gap' ? 1000 * c.blanks.length : 0); // a second more to find every number on the row, and one for each extra blank
+    c.target = Math.min(6000, QUICK_MS + 1000 * (size - 2)) + (kind === 'gap' ? 1000 * c.blanks.length : 0) + (twoPart(c) ? 1000 : 0); // a second more to find every number on the row, and one for each extra blank
     state.card = c;
     state.entry = '';
     state.reveal = false;
@@ -1404,13 +1404,18 @@
     }
     showOverlay('Round done!', `${head}${missedText('\nCame back for another go: ') || '\nNothing missed.'}${slowText('\nRight but slow: ')}`, 'Go again');
   }
-  // The row of 8 bits. Lit cells are the place values in the sum; a dashed ?
-  // is a bit that has not been worked out yet at this step of the conversion.
-  // On gap, fit and take cards the boxes can be tapped to answer (settings.sumTap):
-  // there the answer is a position, so tapping still tests you. A gap card
-  // starts with no box lit, and you light every number in the sum. Add-up and
-  // 255-minus cards are typing only, because tapping would do the sum for you.
-  const tapOn = (c) => settings.sumTap && settings.sumBits && (c.kind === 'gap' || c.kind === 'fit' || c.kind === 'take');
+  // The row of 8 bits. The aim of Bit Gym: no box is ever lit as a clue, so
+  // the player finds the right bits from memory. Every card starts with the
+  // row unlit (0) or blank (a dashed ?), and only the player's own taps light
+  // it until the card is answered; then it lights up in full as feedback.
+  // With settings.sumTap every card is answered on the row: gap, fit and take
+  // cards by the taps alone, add-up and 255-minus cards by tapping the numbers
+  // in the sum and then typing the answer (the taps are never added up for
+  // you there, so the sum stays yours). Both parts have to be right.
+  const tapOn = (c) => settings.sumTap && settings.sumBits && !!c;
+  const twoPart = (c) => tapOn(c) && (c.kind === 'add' || c.kind === 'minus'); // tap the numbers, then type the answer
+  const needTaps = (c) => new Set((c.kind === 'take' ? PLACES.filter((p) => c.answer & p) : c.kind === 'minus' ? c.fact.off : c.kind === 'fit' ? [c.answer] : c.fact.terms).map((p) => PLACES.indexOf(p)));
+  const tapsRight = (c) => { const need = needTaps(c); return state.taps.size === need.size && [...state.taps].every((i) => need.has(i)); };
   function renderStrip(solved) {
     const el = $('fcStrip');
     el.hidden = !settings.sumBits;
@@ -1422,9 +1427,11 @@
     let bits = toBits(f.total);
     const top = f.terms ? PLACES.indexOf(f.terms[0]) : -1;
     if (c.kind === 'fit') bits = bits.map((b, i) => (solved && i <= top ? b : '?'));
-    else if (c.kind === 'take' && !solved) bits = bits.map((b, i) => (i <= top ? b : tap && state.taps.has(i) ? 1 : '?'));
-    else if (c.kind === 'gap' && !solved) bits = bits.map((b, i) => (tap && state.taps.has(i) ? 1 : 0)); // nothing lit until you light it: a lit box would give the sum away
-    const canTap = (i) => tap && (c.kind !== 'take' || i > top);
+    else if (c.kind === 'take' && !solved) bits = bits.map((b, i) => (tap && state.taps.has(i) ? 1 : '?')); // even the number taken away stays dark
+    else if (!solved) bits = bits.map((b, i) => (tap && state.taps.has(i) ? 1 : 0)); // nothing lit until you light it: a lit box would give the sum away
+    const need = solved && state.taps.size ? needTaps(c) : null;
+    const bad = (i) => i === state.wrongTap || (!!need && state.taps.has(i) && !need.has(i)); // after a miss, show the boxes that were wrong
+    const canTap = () => tap;
     el.classList.toggle('tap', tap);
     el.setAttribute('aria-hidden', String(!tap));
     const labels = document.createElement('div');
@@ -1437,7 +1444,7 @@
       if (b === 1) lab.className = 'on';
       labels.appendChild(lab);
       const cell = document.createElement(canTap(i) ? 'button' : 'div');
-      cell.className = 'bit' + (b === 1 ? ' on' : b === '?' ? ' unknown' : '') + (solved && i === state.wrongTap ? ' bad' : '');
+      cell.className = 'bit' + (b === 1 ? ' on' : b === '?' ? ' unknown' : '') + (solved && bad(i) ? ' bad' : '');
       cell.textContent = b;
       if (canTap(i)) {
         cell.type = 'button';
@@ -1455,6 +1462,12 @@
   function tapBit(i) {
     const c = state.card;
     if (!state.running || state.paused || state.reveal || !c || !tapOn(c)) return;
+    if (twoPart(c)) { // light the numbers in the sum; the answer is still typed
+      if (state.taps.has(i)) state.taps.delete(i); else state.taps.add(i);
+      renderStrip(false);
+      if (state.entry !== '' && Number(state.entry) === c.answer && tapsRight(c)) rightCard();
+      return;
+    }
     if (c.kind === 'take') { // build what is left, one box at a time
       if (state.taps.has(i)) state.taps.delete(i); else state.taps.add(i);
       const total = addUp([...state.taps].map((j) => PLACES[j]));
@@ -1479,7 +1492,7 @@
     else { state.wrongTap = i; missCard('Not quite.'); }
   }
   function untap() { // typing takes over from tapping, and starts the answer again
-    if (!state.taps || !state.taps.size) return false;
+    if (!state.taps || !state.taps.size || twoPart(state.card)) return false;
     state.taps = new Set();
     state.entry = '';
     renderStrip(false);
@@ -1498,7 +1511,7 @@
     ask.textContent = '';
     if (c.kind === 'fit') {
       ask.append(`What is the biggest place value that fits in ${f.total}?`);
-      if (!settings.sumBits || !settings.guides) { // the row of bits already lists them when it is showing
+      if (!settings.sumBits) { // no row of bits on the card: list the place values instead. With the row showing they stay off, even with place values hidden, so the order is not handed over
         const small = document.createElement('small');
         small.textContent = PLACES.join('  ');
         ask.appendChild(small);
@@ -1506,7 +1519,7 @@
     }
     const note = $('fcNote');
     note.classList.toggle('good', !!state.noteNext);
-    const tapHint = !tapOn(c) ? '' : c.kind === 'fit' ? 'Tap the box or type it' : 'Tap the boxes or type it';
+    const tapHint = !tapOn(c) ? '' : twoPart(c) ? (c.kind === 'minus' ? 'Tap what is taken away, then type the answer' : 'Tap the numbers, then type the total') : c.kind === 'fit' ? 'Tap the box or type it' : 'Tap the boxes or type it';
     note.textContent = state.noteNext || tapHint || (touchMode ? '' : 'Enter to check · Space to skip');
     if (fresh) state.noteNext = '';
     const q = $('fcQ');
@@ -1588,6 +1601,15 @@
         c.typed.push(v);
         state.entry = '';
         if (c.typed.length === c.hidden.length) rightCard(); else { renderCard(false); focusNext(); }
+      } else if (force || state.entry.length >= 3) missCard('Not quite.');
+      return;
+    }
+    if (twoPart(c)) { // the typed answer and the lit boxes both have to be right
+      if (state.entry === '') { if (force && state.taps.size) missCard('Not quite.'); return; }
+      if (Number(state.entry) === c.answer) {
+        if (tapsRight(c)) rightCard();
+        else if (force && state.taps.size) missCard('Not quite. Check the boxes.');
+        else if (force || !state.taps.size) { const n = $('fcNote'); n.classList.remove('good'); n.textContent = c.kind === 'minus' ? 'Now tap the boxes taken away' : 'Now tap the boxes for the numbers'; }
       } else if (force || state.entry.length >= 3) missCard('Not quite.');
       return;
     }
@@ -1809,8 +1831,8 @@
     $('blanksRow').classList.toggle('disabled', key || !settings.sumKinds.includes('gap'));
     for (const b of document.querySelectorAll('#blanksRow .btn')) b.disabled = key || !settings.sumKinds.includes('gap');
     $('chkTap').checked = settings.sumTap;
-    $('chkTap').disabled = key || !settings.sumBits; // no boxes to tap, or only add-up cards
-    $('tapRow').classList.toggle('disabled', key || !settings.sumBits);
+    $('chkTap').disabled = !settings.sumBits; // no boxes to tap
+    $('tapRow').classList.toggle('disabled', !settings.sumBits);
     $('kindsRow').classList.toggle('disabled', key);
     $('kindsNote').textContent = key ? 'Key sums are always add-them-up cards.' : 'Tap to include or leave out. Cards are shared evenly between the types you pick.';
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
