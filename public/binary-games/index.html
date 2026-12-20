@@ -445,6 +445,19 @@
   .fc-q .pw .blank.exp { font-size: max(.6em, 22px); min-width: 2.4ch; height: 1.45em; margin: -.2em 0 0 .12em; }
   .fc-q .word { font: 400 max(.45em, 15px)/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
   .blank.wide { min-width: 5.8ch; }
+  /* Bit Gym hex: 0x in front of a hex number, binary in groups of 4, and 4 or 16 bit boxes */
+  .fc-q .hx { display: inline-flex; align-items: center; }
+  .fc-q .ox { color: var(--muted); font-size: .7em; margin-right: .08em; letter-spacing: 0; }
+  .fc-q .binq { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 0 .5em; }
+  .fc-q .binq.long { flex-basis: 100%; font-size: .68em; }
+  /* a tap-the-bits card needs no number keys, which leaves room for 16 boxes on a small phone */
+  .keypad.taponly .key:not(.fn) { display: none; }
+  .keypad.taponly .key.fn { grid-column: span 3; }
+  .strip-row.four { grid-template-columns: repeat(4, 1fr); width: 50%; margin: 0 auto; }
+  .strip-labels.second { margin-top: 6px; }
+  .pg-double.six { grid-template-columns: repeat(6, 1fr); }
+  .pg-double.four { grid-template-columns: repeat(4, 1fr); }
+  .pg-double.six b, .pg-double.four b { font-size: 14px; }
   /* Bit Power: "How powers work" pages */
   .guide-open { width: 100%; min-height: 44px; }
   .pg p { margin: 0 0 10px; }
@@ -484,8 +497,8 @@
       <h3 id="gameLabel">Game</h3>
       <div class="choices" role="group" aria-labelledby="gameLabel" id="gamePick">
         <button type="button" class="choice" data-game="stack"><b>Bit Stack</b><small>Convert numbers between binary, decimal and hex. Three modes: Stack, Rush and Drop.</small></button>
-        <button type="button" class="choice" data-game="sums"><b>Bit Gym</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
-        <button type="button" class="choice" data-game="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
+        <button type="button" class="choice" data-game="sums"><b>Bit Gym</b><small>Flashcards for binary and hex: add up place values, like 128 + 64 = ?, or read hex, like 0xC8 = ?.</small></button>
+        <button type="button" class="choice" data-game="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?, plus the powers of 16. New powers are added a few at a time.</small></button>
       </div>
     </div>
 
@@ -497,6 +510,15 @@
         <button type="button" class="btn" data-value="drop">Drop</button>
       </div>
       <div class="level-note" id="stackModeNote"></div>
+    </div>
+
+    <div class="card" id="sumBaseCard" hidden>
+      <h3 id="sumBaseLabel">Number system</h3>
+      <div class="seg" role="group" aria-labelledby="sumBaseLabel" data-setting="sumBase">
+        <button type="button" class="btn" data-value="bin">Binary</button>
+        <button type="button" class="btn" data-value="hex">Hex</button>
+      </div>
+      <div class="level-note" id="sumBaseNote"></div>
     </div>
 
     <div class="card" id="sumsCard" hidden>
@@ -511,8 +533,8 @@
     <div class="card" id="sumSetCard" hidden>
       <h3 id="sumSetLabel">Which sums</h3>
       <div class="seg" role="group" aria-labelledby="sumSetLabel" data-setting="sumSet">
-        <button type="button" class="btn" data-value="all">All sums</button>
-        <button type="button" class="btn" data-value="key">Key sums</button>
+        <button type="button" class="btn" data-value="all" id="sumSetAll">All sums</button>
+        <button type="button" class="btn" data-value="key" id="sumSetKey">Key sums</button>
       </div>
       <div class="level-note" id="sumSetNote"></div>
     </div>
@@ -541,6 +563,7 @@
     </div>
 
     <button type="button" class="btn guide-open" id="powGuideBtn" hidden>How powers work</button>
+    <button type="button" class="btn guide-open" id="hexGuideBtn" hidden>How hex works</button>
 
     <details class="card more" id="progCard" hidden>
       <summary>Your progress<span class="prog-head" id="progHead"></span></summary>
@@ -582,6 +605,19 @@
             <button type="button" class="btn chip" data-kind="max">Biggest in n bits</button>
             <button type="button" class="btn chip" data-kind="half">Halve and double</button>
             <button type="button" class="btn chip" data-kind="rule">Power rules</button>
+            <button type="button" class="btn chip" data-kind="p16">Powers of 16</button>
+          </div>
+        </div>
+        <div class="setting stacked" id="hexKindsRow">
+          <span id="hexKindsLabel">Card types<small id="hexKindsNote">Tap to include or leave out.</small></span>
+          <div class="chips" role="group" aria-labelledby="hexKindsLabel" id="hexKinds">
+            <button type="button" class="btn chip" data-kind="num">Letters</button>
+            <button type="button" class="btn chip" data-kind="bits">Hex and bits</button>
+            <button type="button" class="btn chip" data-kind="tab">Times tables</button>
+            <button type="button" class="btn chip" data-kind="h2d">Hex to decimal</button>
+            <button type="button" class="btn chip" data-kind="d2h">Decimal to hex</button>
+            <button type="button" class="btn chip" data-kind="place">Place value</button>
+            <button type="button" class="btn chip" data-kind="size">Sizes</button>
           </div>
         </div>
         <div class="setting stacked" id="blanksRow">
@@ -601,7 +637,7 @@
           <input type="checkbox" class="switch" id="chkTap">
         </div>
         <div class="setting" id="guidesRow">
-          <label for="chkGuides">Show place values<small>The 128 … 1 labels (16 and 1 for hex) above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
+          <label for="chkGuides">Show place values<small>The 128 … 1 labels (8 4 2 1 or 16 and 1 for hex) above<span class="kb-only"> &amp; below</span> the board <kbd class="kb-only">H</kbd></small></label>
           <input type="checkbox" class="switch" id="chkGuides">
         </div>
         <div class="setting stacked" id="mixTypesRow">
@@ -693,6 +729,7 @@
         <li><b>Biggest in n bits:</b> 2⁸ − 1 → 255</li>
         <li><b>Halve and double:</b> half of 2⁵ → 16</li>
         <li><b>Power rules</b> (Classic): 8 × 32 = 2³⁺⁵ = 2⁸</li>
+        <li><b>Powers of 16:</b> 16² = ? → 256, and 16² = 2^? → 8. These are what the places in a hex number are worth.</li>
       </ul>
       <p>Miss one and the card shows the working, then comes back later.</p>
     </div>
@@ -700,6 +737,53 @@
     <div class="pg-nav">
       <button type="button" class="btn" id="pgBack">Skip</button>
       <button type="button" class="btn primary" id="pgNext">Next</button>
+    </div>
+  </section>
+
+  <section class="menu pg" id="hexGuide" aria-labelledby="hgTitle" hidden>
+    <header>
+      <h1 id="hgTitle">Bit<span>Gym</span></h1>
+      <div class="tagline" id="hgStep">1 of 3</div>
+    </header>
+
+    <div class="card pg-page" data-page="0">
+      <h3>What hex is</h3>
+      <p>Hex counts in 16s, so it needs <b>16 digits</b>: 0 to 9, then the letters A to F.</p>
+      <div class="pg-double six" aria-label="A is 10, B is 11, C is 12, D is 13, E is 14, F is 15">
+        <span>A</span><span>B</span><span>C</span><span>D</span><span>E</span><span>F</span>
+        <b>10</b><b>11</b><b>12</b><b>13</b><b>14</b><b>15</b>
+      </div>
+      <p><b>0x</b> in front just means "this is hex". So 0x10 is sixteen, not ten.</p>
+    </div>
+
+    <div class="card pg-page" data-page="1" hidden>
+      <h3>One digit is 4 bits</h3>
+      <p>Every hex digit stands for exactly <b>4 bits</b>, worth 8, 4, 2 and 1.</p>
+      <div class="pg-rows">
+        <div><span>5</span><span>4 + 1</span><b>0101</b></div>
+        <div><span>A</span><span>8 + 2</span><b>1010</b></div>
+        <div><span>F</span><span>8 + 4 + 2 + 1</span><b>1111</b></div>
+      </div>
+      <p>So you can read hex one digit at a time. 8 bits is 2 hex digits, and 16 bits is 4:</p>
+      <p><b>0x1234</b> = 0001 0010 0011 0100</p>
+      <p>A small number gets zeros in front to fill the space. 255 as a 16-bit value is <b>0x00FF</b>.</p>
+    </div>
+
+    <div class="card pg-page" data-page="2" hidden>
+      <h3>What each place is worth</h3>
+      <p>Each place is worth <b>16 times</b> the one to its right.</p>
+      <div class="pg-double four" aria-label="The four places are worth 4096, 256, 16 and 1">
+        <span>4096s</span><span>256s</span><span>16s</span><span>1s</span>
+        <b>1</b><b>2</b><b>3</b><b>4</b>
+      </div>
+      <p>0x1234 = 1 × 4096 + 2 × 256 + 3 × 16 + 4 = <b>4660</b></p>
+      <p id="hgMore"></p>
+      <p>Nothing is lit as a clue: you light the bits or type the answer from memory. Miss one and the card shows the working, then comes back later.</p>
+    </div>
+
+    <div class="pg-nav">
+      <button type="button" class="btn" id="hgBack">Skip</button>
+      <button type="button" class="btn primary" id="hgNext">Next</button>
     </div>
   </section>
 
@@ -779,11 +863,11 @@
   const MAX_ROWS = 10;
   const ROWS_PER_LEVEL = 8;
   const PLACES = [128, 64, 32, 16, 8, 4, 2, 1];
-  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule'], stackMode: 'stack' };
+  const DEFAULTS = { guides: true, speed: 10, accel: true, manual: false, mode: 'stack', difficulty: 'pro', rowMix: 'mixed', balance: 4, mixTypes: ['b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'], sumPlay: 'practice', sumSet: 'all', sumKinds: ['add', 'gap', 'take', 'fit'], sumBits: true, sumTap: true, sumBlanks: 'mixed', powKinds: ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'], stackMode: 'stack', sumBase: 'bin', hexKinds: ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'] };
   const DECK_SIZE = 8; // mixed rows are dealt from a shuffled deck; settings.balance of them are flip-the-bits
   const RUSH_SECONDS = 90;
   const LIVES = 3;
-  const SEG_VALID = { sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
+  const SEG_VALID = { sumBase: ['bin', 'hex'], sumBlanks: ['one', 'mixed', 'all'], sumPlay: ['practice', 'timed'], sumSet: ['all', 'key'], mode: ['stack', 'rush', 'drop', 'sums', 'powers'], difficulty: ['rookie', 'pro', 'classic'], rowMix: ['mixed', 'b2d', 'd2b', 'h2d', 'd2h', 'b2h', 'h2b'] };
   const LEVEL_NOTES = {
     rookie: 'Numbers stay small: up to 15 (4 bits).',
     pro: 'Numbers start small and grow to 255 as you level up.',
@@ -799,9 +883,14 @@
     drop: 'Numbers fall from the top. Convert them before they land. 3 lives.',
   };
   // Bit Gym and Bit Power are both flashcard games and share one engine; sums() is true for either.
-  const gym = () => segValue('mode') === 'sums';
+  // Bit Gym has a binary side (sums of place values) and a hex side; gym() is the binary one, hx() the hex one.
+  const gymMode = () => segValue('mode') === 'sums';
+  const hx = () => gymMode() && segValue('sumBase') === 'hex';
+  const gym = () => gymMode() && !hx();
   const pow = () => segValue('mode') === 'powers';
-  const sums = () => gym() || pow();
+  const alt = () => pow() || hx(); // cards built from a fact plus a spec, with their own renderer
+  const sums = () => gymMode() || pow();
+  const modeName = () => (hx() ? 'Bit Gym · Hex' : MODE_NAMES[segValue('mode')]);
   let sumFocus = false; // a "Practise these" round: only the sums on the progress list, never timed
   const timedSums = () => sums() && !sumFocus && segValue('sumPlay') === 'timed';
   // Bit Gym: how many place values go on one card, and how often a card hides one of them.
@@ -809,7 +898,7 @@
   const SUM_KINDS = ['add', 'gap', 'take', 'fit']; // the ways one sum can be asked
   const KIND_LABEL = { add: 'Add them up', gap: 'Fill the gap', take: 'Take it away', fit: 'Biggest that fits', minus: 'Start from 255' };
   const QUICK_MS = 3000;  // a right answer counts as quick within this, plus 1 s for each number past two
-  const keySet = () => gym() && segValue('sumSet') === 'key';
+  const keySet = () => gymMode() && segValue('sumSet') === 'key'; // Key sums, or Key numbers on the hex side
   const RETRY_GAP = 4;    // a missed sum comes back this many cards later
   const CONFIRM_GAP = 8;  // and once more this many cards after you get it right
   const SUM_NOTES = {
@@ -848,7 +937,12 @@
   if (!settings.sumKinds.length) settings.sumKinds = DEFAULTS.sumKinds.slice();
   if (!Array.isArray(settings.powKinds)) settings.powKinds = DEFAULTS.powKinds.slice();
   settings.powKinds = DEFAULTS.powKinds.filter((k) => settings.powKinds.includes(k));
+  if (!settings.pow16) { settings.pow16 = 1; if (!settings.powKinds.includes('p16')) settings.powKinds.push('p16'); } // older saves get the new card type switched on once
+  settings.powKinds = DEFAULTS.powKinds.filter((k) => settings.powKinds.includes(k));
   if (!settings.powKinds.length) settings.powKinds = DEFAULTS.powKinds.slice();
+  if (!Array.isArray(settings.hexKinds)) settings.hexKinds = DEFAULTS.hexKinds.slice();
+  settings.hexKinds = DEFAULTS.hexKinds.filter((k) => settings.hexKinds.includes(k));
+  if (!settings.hexKinds.length) settings.hexKinds = DEFAULTS.hexKinds.slice();
   settings.sumBits = settings.sumBits !== false;
   settings.sumTap = settings.sumTap !== false;
   if (settings.difficulty === 'gentle') settings.difficulty = 'pro'; // older saves
@@ -857,7 +951,7 @@
   const saveSettings = () => store.set('bitstack.settings', JSON.stringify(settings));
 
   // One best score for every mix of way to play, conversion and difficulty.
-  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
+  const bestKey = () => (sums() ? `bitstack.best.${pow() ? 'powers' : hx() ? 'hex' : 'sums'}.${timedSums() ? 'timed' : 'practice'}.${keySet() ? 'key' : segValue('difficulty')}` : `bitstack.best.${segValue('mode')}.${segValue('rowMix')}.${segValue('difficulty')}`);
   const loadBest = () => Number(store.get(bestKey())) || 0;
   if (store.get('bitstack.best') !== null) { // carry the old single best over to the default choice
     const oldKey = 'bitstack.best.stack.mixed.pro';
@@ -1040,7 +1134,9 @@
   }
   function buildKeypad() {
     const hex = !sums() && gameAlpha() === 'hex';
-    const keys = sums()
+    const keys = hx()
+      ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'A', 'B', 'C', 'D', 'E', 'F', 'del', 'ok', 'next']
+      : sums()
       ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'del', 'ok', 'next']
       : hex
       ? ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'A', 'B', 'C', 'D', 'E', 'F', 'del', 'next']
@@ -1048,6 +1144,7 @@
     const pad = $('keypad');
     pad.innerHTML = '';
     pad.classList.toggle('hexpad', hex);
+    pad.classList.remove('taponly');
     for (const k of keys) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -1059,6 +1156,7 @@
       else b.addEventListener('click', () => pressKey(k));
       pad.appendChild(b);
     }
+    if (hx()) padLetters();
   }
   buildKeypad();
 
@@ -1234,9 +1332,9 @@
     if (!state.running) text = 'Not running';
     else if (state.paused) text = 'Paused';
     else if (sums() && !timedSums()) {
-      pct = state.sumTotal ? ((pow() ? state.dealt0 : state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
+      pct = state.sumTotal ? ((alt() ? state.dealt0 : state.sumTotal - state.sumDeck.length) / state.sumTotal) * 100 : 0;
       const c = state.card;
-      text = c && c.kind === 'learn' ? 'New power' : c ? `${(state.cardMs / 1000).toFixed(1)} s · aim ${c.target / 1000} s` : 'Practice';
+      text = c && c.kind === 'learn' ? (hx() ? 'New letter' : 'New power') : c ? `${(state.cardMs / 1000).toFixed(1)} s · aim ${c.target / 1000} s` : 'Practice';
     } else if (rush() || timedSums()) {
       pct = Math.max(0, (state.timeLeft / RUSH_SECONDS) * 100);
       text = `${Math.max(0, state.timeLeft).toFixed(1)} s left`;
@@ -1383,6 +1481,7 @@
   const KEY_RUNS = [...[2, 3, 4, 5, 6, 7, 8].map((n) => PLACES.slice(0, n)), ...[2, 3, 4, 5, 6, 7].map((n) => PLACES.slice(8 - n))];
   function allFacts() {
     if (pow()) return Array.from({ length: powMax() + 1 }, (_, n) => powFact(n));
+    if (hx()) return hexFacts();
     if (keySet()) return KEY_RUNS.map(sumFact);
     const diff = segValue('difficulty');
     const facts = SUM_SIZES[diff].flatMap((k) => combos(k)).map(sumFact);
@@ -1391,12 +1490,14 @@
   }
   function factText(key) {
     if (key[0] === 'p') return powText(key);
+    if (/^[dstuzk]/.test(key)) return hexFactText(key);
     if (key.startsWith('255-')) { const off = key.slice(4).split('-').map(Number); return `255 − ${off.join(' − ')} = ${255 - addUp(off)}`; }
     const t = key.split('+').map(Number);
     return `${t.join(' + ')} = ${addUp(t)}`;
   }
   function cardText(c) { // the full answer, in the words of the card that was asked
     if (pow()) return powCardText(c);
+    if (hx()) return hexCardText(c);
     const f = c.fact;
     if (c.kind === 'take') return `${f.total} − ${f.terms[0]} = ${f.total - f.terms[0]}`;
     if (c.kind === 'fit') return `${f.terms[0]} is the biggest that fits in ${f.total}${f.terms[0] < 128 ? ` (${f.terms[0] * 2} is too big)` : ''}`;
@@ -1423,7 +1524,9 @@
   }
   let sumStats = loadStats(SUM_STATS_KEY, validKey);
   let powStats = loadStats(POW_STATS_KEY, (k) => /^p(\d|1[0-6])$/.test(k));
-  const curStats = () => (pow() ? powStats : sumStats);
+  const HEX_STATS_KEY = 'bitstack.hex.stats'; // and so does the hex side of Bit Gym
+  let hexStats = loadStats(HEX_STATS_KEY, (k) => /^(d[0-9A-F]|[stu][1-9A-F]|z\d|k[0-9A-F]{2,4})$/.test(k));
+  const curStats = () => (pow() ? powStats : hx() ? hexStats : sumStats);
   // r right, w wrong, s rights in a row since the last miss, q last right answer was quick, t its time in tenths of a second
   const statOf = (key) => curStats()[key] || { r: 0, w: 0, s: 0, q: 0, t: 0 };
   const needsWork = (st) => st.w > 0 && st.s < 2;            // missed, and not yet right twice in a row since
@@ -1434,10 +1537,11 @@
     const all = curStats();
     const st = all[key] || (all[key] = { r: 0, w: 0, s: 0, q: 0, t: 0 });
     if (ok) { st.r++; st.s++; st.q = quick ? 1 : 0; st.t = Math.round(ms / 100); } else { st.w++; st.s = 0; st.q = 0; }
-    store.set(pow() ? POW_STATS_KEY : SUM_STATS_KEY, JSON.stringify(all));
+    store.set(pow() ? POW_STATS_KEY : hx() ? HEX_STATS_KEY : SUM_STATS_KEY, JSON.stringify(all));
   }
   function newSumDeck() { // cards are taken from the end, so facts that need work go last here
     if (pow()) return newPowDeck();
+    if (hx()) return newHexDeck();
     const all = allFacts();
     return [...shuffle(all.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(all.filter((f) => toWorkOn(statOf(f.key))))];
   }
@@ -1462,6 +1566,7 @@
   //   max   2^8 - 1 = ?                    or: the biggest number 8 bits can hold
   //   half  half of 2^11 = ?               or: double 2^9 = ?  (no stepping stone given)
   //   rule  8 x 32 = 2^?                   or: 4096 / 16 = 2^?  (Classic only)
+  //   p16   16^2 = ?                       or: 16^3 = 2^?  (2^0, 2^4, 2^8, 2^12 and 2^16: the hex place values)
   // Practice deals every power in play twice a round, two different ways.
   // Rookie has 2^0 to 2^8 from the start. Pro (to 2^12) and Classic (to 2^16)
   // start there too and add two new powers at a time, once every power in
@@ -1471,8 +1576,8 @@
   // working (2^12 = 2^10 x 2^2 = 1024 x 4 = 4096) and the card comes back.
   const POW_MAX = { rookie: 8, pro: 12, classic: 16 };
   const POW_BASE = 8; // 2^0 to 2^8: the place values from Bit Stack, plus 256
-  const POW_KINDS = ['val', 'exp', 'bin', 'max', 'half', 'rule'];
-  const POW_LABEL = { val: 'Power to number', exp: 'Number to power', bin: 'Binary link', max: 'Biggest in n bits', half: 'Halve and double', rule: 'Power rules', learn: 'New power' };
+  const POW_KINDS = ['val', 'exp', 'bin', 'max', 'half', 'rule', 'p16'];
+  const POW_LABEL = { val: 'Power to number', exp: 'Number to power', bin: 'Binary link', max: 'Biggest in n bits', half: 'Halve and double', rule: 'Power rules', p16: 'Powers of 16', learn: 'New power' };
   const POW_NOTES = {
     rookie: '2⁰ to 2⁸ (1 to 256): the powers behind the 8 bits, all from the start.',
     pro: 'Up to 2¹² (4096). Starts with 2⁰ to 2⁸, then adds two new powers at a time once you get the ones in play right twice in a row.',
@@ -1486,7 +1591,7 @@
   const powMax = () => POW_MAX[segValue('difficulty')];
   const powFact = (n) => ({ key: 'p' + n, n, v: 2 ** n });
   const powText = (key) => { const n = Number(key.slice(1)); return `2${sup(n)} = ${fmt(2 ** n)}`; };
-  const maxLen = (c) => (!pow() ? 3 : c && (c.kind === 'exp' || c.kind === 'rule') ? 2 : 5);
+  const maxLen = (c) => (hx() ? (c && c.len) || 5 : !pow() ? 3 : c && (c.kind === 'exp' || c.kind === 'rule' || (c.kind === 'p16' && c.spec.exp)) ? 2 : 5);
   let powSeen = new Set();
   try { const a = JSON.parse(store.get(POW_SEEN_KEY) || '[]'); if (Array.isArray(a)) for (const n of a) if (Number.isInteger(n) && n > POW_BASE && n <= 16) powSeen.add(n); } catch {}
   const saveSeen = () => store.set(POW_SEEN_KEY, JSON.stringify([...powSeen].sort((a, b) => a - b)));
@@ -1521,11 +1626,16 @@
     if (c.kind === 'rule') return sp.op === 'x'
       ? `${fmt(2 ** sp.a)} × ${fmt(2 ** sp.b)} = 2${sup(sp.a)} × 2${sup(sp.b)} = 2${sup(sp.a)}⁺${sup(sp.b)} = 2${sup(n)}`
       : `${fmt(2 ** sp.a)} ÷ ${fmt(2 ** sp.b)} = 2${sup(sp.a)} ÷ 2${sup(sp.b)} = 2${sup(sp.a)}⁻${sup(sp.b)} = 2${sup(n)}`;
+    if (c.kind === 'p16') {
+      const k = n / 4;
+      if (sp.exp) return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(n)} = ${fmt(v)}`;
+      return k === 0 ? '16⁰ = 1: no 16s multiplied together leaves 1, the 1s place in hex' : k === 1 ? '16¹ = 16, the 16s place in hex' : `16${sup(k)} = ${Array(k).fill(16).join(' × ')} = ${fmt(v)}, the ${ordinal(k + 1)} place from the right in hex`;
+    }
     return powSteps(n) + (POW_ANCHOR[n] && n !== 10 ? ` · ${POW_ANCHOR[n]}` : '');
   }
   function powKindsFor(n) { // the chosen card types that make sense for 2^n at this difficulty
     const M = powMax();
-    const ok = { val: true, exp: true, bin: true, max: n >= 1, half: n + 1 <= M || n >= 1, rule: segValue('difficulty') === 'classic' && (n >= 2 || (n >= 1 && n + 1 <= M)) };
+    const ok = { val: true, exp: true, bin: true, max: n >= 1, half: n + 1 <= M || n >= 1, rule: segValue('difficulty') === 'classic' && (n >= 2 || (n >= 1 && n + 1 <= M)), p16: n % 4 === 0 };
     return settings.powKinds.filter((k) => ok[k]);
   }
   function nextPowKind(n) { // each pass through the bag asks every chosen type once; the same power is not asked the same way twice running
@@ -1550,6 +1660,7 @@
       const coin = Math.random() < 0.5;
       if (kind === 'bin') spec = { pos: n === 0 || coin };
       else if (kind === 'max') spec = { words: coin };
+      else if (kind === 'p16') spec = { exp: n > 0 && coin };
       else if (kind === 'half') { const canHalf = n + 1 <= M, canDouble = n >= 1; spec = { half: canHalf && (!canDouble || coin) }; }
       else if (kind === 'rule') {
         const canMul = n >= 2, canDiv = n >= 1 && n + 1 <= M;
@@ -1557,8 +1668,8 @@
         else { const b = 1 + Math.floor(Math.random() * (M - n)); spec = { op: '/', a: n + b, b }; }
       }
     }
-    const answer = kind === 'exp' || kind === 'rule' ? n : kind === 'max' ? f.v - 1 : f.v;
-    const extra = { val: 0, exp: 0, bin: 1000, max: 1000, half: 1000, rule: 2000 }[kind]; // a second more for each extra step
+    const answer = kind === 'exp' || kind === 'rule' || (kind === 'p16' && spec.exp) ? n : kind === 'max' ? f.v - 1 : f.v;
+    const extra = { val: 0, exp: 0, bin: 1000, max: 1000, half: 1000, rule: 2000, p16: 1000 }[kind]; // a second more for each extra step
     const target = Math.min(6000, QUICK_MS + 1000 * Math.max(0, String(answer).length - 3) + extra); // and for typing 4 or 5 digits
     return { fact: f, kind, spec, stage: item.stage, answer, target };
   }
@@ -1581,10 +1692,11 @@
     if (!state.running || state.paused || state.reveal || !c || c.kind !== 'learn') return;
     state.reveal = true;
     state.retry.push({ fact: c.fact, due: state.cardNo + 3, stage: -1 }, { fact: c.fact, due: state.cardNo + 9, stage: -1 });
-    state.sumTotal += 2;
+    state.sumTotal += hx() ? 1 : 2; // a new letter's card took a place in the deck; a new power's did not
     // Near the end of a round, older powers go in between, so the new one is still tested a few cards later and not straight away.
     const fresh = new Set([c.fact.n, ...state.learnQueue.map((x) => x.fact.n)]);
-    const fill = shuffle(powActive().filter((m) => !fresh.has(m))).slice(0, Math.max(0, 8 - state.sumDeck.length)).map(powFact);
+    const pool = hx() ? hexDeckFacts().filter((f) => f.key !== c.fact.key && !hexNew(f)) : powActive().filter((m) => !fresh.has(m)).map(powFact);
+    const fill = shuffle(pool).slice(0, Math.max(0, 8 - state.sumDeck.length));
     state.sumDeck.unshift(...fill);
     state.sumTotal += fill.length;
     nextCard();
@@ -1625,8 +1737,8 @@
       el.appendChild(inp);
       state.input = inp;
     };
-    const power = (p) => { // 2 with a raised power, or a raised box to type the power in
-      const el = add('pw', '2');
+    const power = (p, base = '2') => { // 2 (or 16) with a raised power, or a raised box to type the power in
+      const el = add('pw', base);
       if (p === null) blank(el, 'the power', 'exp');
       else { const s = document.createElement('sup'); s.textContent = p; el.appendChild(s); }
       return el;
@@ -1658,6 +1770,9 @@
       else { power(n); add('op', '−'); add('', '1'); add('op', '='); answerBox('the number'); }
     } else if (c.kind === 'half') {
       add('word', sp.half ? 'half of' : 'double'); power(sp.half ? n + 1 : n - 1); add('op', '='); answerBox('the number');
+    } else if (c.kind === 'p16') {
+      power(n / 4, '16'); add('op', '=');
+      if (sp.exp) power(null); else answerBox('the number');
     } else if (c.kind === 'rule') {
       add('', fmt(2 ** sp.a)); add('op', sp.op === 'x' ? '×' : '÷'); add('', fmt(2 ** sp.b)); add('op', '='); power(null);
     }
@@ -1665,6 +1780,317 @@
     note.classList.toggle('good', !!state.noteNext);
     note.textContent = c.kind === 'learn' ? '' : state.noteNext || (touchMode ? '' : 'Enter to check · Space to skip');
     if (fresh) state.noteNext = '';
+  }
+
+  // ---------- Bit Gym · Hex ----------
+  // The hex side of Bit Gym, on the same flashcard engine. The aim is to look
+  // at hex and know what it is: every digit is 4 bits, and every place is
+  // worth 16 times the one to its right (1, 16, 256, 4096). A "fact" is one
+  // small thing worth knowing by heart, and each card is built from one fact:
+  //   d<X>  a hex digit: its number and its 4 bits        0xD = 13 = 1101
+  //   s<X>  the 16s table                                 0xC0 = 12 x 16 = 192
+  //   t<X>  the 256s table (Classic)                      0x0C00 = 3072
+  //   u<X>  the 4096s table (Classic)                     0xC000 = 49152
+  //   z<n>  a size fact                                   16 bits = 4 hex digits
+  //   k<H>  a landmark number                             0x7F = 127
+  // asked several ways (settings.hexKinds):
+  //   num    0xD = ?   or   13 = 0x?            (A to F only)
+  //   bits   tap the bits for 0xC8   or   1100 1000 = 0x?   (1, 2 or 4 digits)
+  //   tab    0xC0 = ?   or   192 = 0x?
+  //   h2d    0xC8 = ?   (Classic: 0x1234 = ?)
+  //   d2h    200 = 0x?  (Classic: one step at a time, "how many 256s fit in 564?")
+  //   place  in 0x1C34, what is the C worth?
+  //   size   255 as a 16-bit hex value = 0x00FF
+  // Rookie is single digits and 2-digit hex to and from bits. Pro adds the
+  // 16s table, 2-digit hex to and from decimal, 4-digit hex to and from bits
+  // and the size cards. Classic adds the 256s and 4096s for 16-bit values.
+  // As everywhere in Bit Gym, nothing is lit or shown as a clue: the bit boxes
+  // start dark and the player lights them from memory. Each letter A to F gets
+  // one "new letter" card the first time it comes up in Practice.
+  const HEX_KINDS = ['num', 'bits', 'tab', 'h2d', 'd2h', 'place', 'size'];
+  const HEX_LABEL = { num: 'Letters', bits: 'Hex and bits', tab: 'Times tables', h2d: 'Hex to decimal', d2h: 'Decimal to hex', place: 'Place value', size: 'Sizes', learn: 'New letter' };
+  const HEX_NOTES = {
+    rookie: 'The 16 hex digits, 0 to F: the number each letter stands for, and its 4 bits. Also 2-digit hex to and from bits.',
+    pro: 'Adds the 16s table (0xC0 = 192), 2-digit hex to and from decimal, 4-digit hex to and from bits, and size cards (255 as 16 bits = 0x00FF).',
+    classic: 'Adds 16-bit values: the 256s and 4096s places, so 0x1234 = 4096 + 512 + 48 + 4. Decimal to hex goes one step at a time.',
+  };
+  const HEXD = '0123456789ABCDEF';
+  const HEX_PV = { s: 16, t: 256, u: 4096 };
+  const HEX_POS = { u: 0, t: 1, s: 2 }; // where that place sits in a 4-digit number
+  const HEX_MARKS = ['0F', '10', '1F', '20', '3F', '40', '7F', '80', 'C0', 'F0', 'FF']; // the Key numbers, with A to F
+  const HEX_BIG_MARKS = ['0100', '0400', '1000', '8000', 'FFFF']; // 16-bit landmarks, on Classic
+  const HEX_SIZES = [
+    { q: 'How many bits does one hex digit stand for?', a: 4, short: 'Bits in one hex digit: 4', why: 'One hex digit is 4 bits: 8, 4, 2 and 1.' },
+    { q: 'How many hex digits make one byte (8 bits)?', a: 2, short: 'Hex digits in a byte: 2', why: '8 bits ÷ 4 bits a digit = 2 hex digits, like 0xFF.' },
+    { q: 'How many hex digits make a 16-bit value?', a: 4, short: 'Hex digits in 16 bits: 4', why: '16 bits ÷ 4 bits a digit = 4 hex digits, like 0x1234.' },
+    { q: 'What is the biggest 8-bit value, in hex?', a: 'FF', short: 'Biggest 8-bit value: 0xFF', why: 'All 8 bits on is two Fs: 0xFF = 255.' },
+    { q: 'Write 255 as a 16-bit hex value.', a: '00FF', exact: true, short: '255 as 16 bits: 0x00FF', why: '255 = 0xFF. 16 bits need 4 hex digits, so zeros go in front: 0x00FF.' },
+    { pad: true, short: 'Filling 16 bits with zeros in front' },
+    { q: 'What is the biggest 16-bit value, in hex?', a: 'FFFF', short: 'Biggest 16-bit value: 0xFFFF', why: 'All 16 bits on is four Fs: 0xFFFF = 65,535.' },
+    { q: 'How many bits are in a 4-digit hex number, like 0x1234?', a: 16, classic: true, short: 'Bits in 4 hex digits: 16', why: '4 digits × 4 bits each = 16 bits.' },
+    { q: 'How many different values can 2 hex digits hold?', a: 256, classic: true, short: 'Values in 2 hex digits: 256', why: '16 × 16 = 256 values, 0x00 to 0xFF.' },
+    { q: 'What is the biggest 16-bit value, in decimal?', a: 65535, classic: true, short: 'Biggest 16-bit value: 65,535', why: '0xFFFF = 65,536 − 1 = 65,535.' },
+  ];
+  const hexStr = (n, len) => n.toString(16).toUpperCase().padStart(len, '0');
+  const nib = (x) => x.toString(2).padStart(4, '0');
+  const nibSum = (x) => [8, 4, 2, 1].filter((p) => x & p).join(' + ');
+  const rnd = (n) => Math.floor(Math.random() * n);
+  const pick = (a) => a[rnd(a.length)];
+  const hexFact = (key) => { const t = key[0], r = key.slice(1); return t === 'z' ? { key, t, i: Number(r) } : t === 'k' ? { key, t, hex: r, v: parseInt(r, 16) } : { key, t, x: parseInt(r, 16) }; };
+  function hexFacts() {
+    const digits = [...HEXD].map((d) => 'd' + d);
+    if (keySet()) return [...digits.slice(10), ...HEX_MARKS.map((h) => 'k' + h)].map(hexFact);
+    const diff = segValue('difficulty');
+    const table = (t) => [...HEXD.slice(1)].map((d) => t + d);
+    let keys = digits;
+    if (diff !== 'rookie') keys = [...keys, ...table('s'), ...HEX_SIZES.map((z, i) => (z.classic && diff !== 'classic' ? '' : 'z' + i)).filter(Boolean)];
+    if (diff === 'classic') keys = [...keys, ...table('t'), ...table('u'), ...HEX_BIG_MARKS.map((h) => 'k' + h)];
+    return keys.map(hexFact);
+  }
+  const hexKindsFor = (f) => (f.t === 'd' ? (f.x >= 10 ? ['num', 'bits'] : ['bits']) : f.t === 'z' ? ['size'] : f.t === 'k' ? ['h2d', 'd2h'] : ['tab', 'h2d', 'd2h', 'place']);
+  // The ways this fact may be asked: the chosen card types (Key numbers ask letters as numbers, and landmarks both ways).
+  const hexChosen = (f) => (keySet() ? (f.t === 'd' ? ['num'] : hexKindsFor(f)) : hexKindsFor(f).filter((k) => settings.hexKinds.includes(k)));
+  function hexDeckFacts() { // facts with no chosen card type sit out, unless that would leave nothing
+    const all = hexFacts();
+    const on = all.filter((f) => hexChosen(f).length);
+    return on.length ? on : all;
+  }
+  function newHexDeck() { // facts that need work are dealt first (cards are taken from the end); short decks go round twice
+    const facts = hexDeckFacts();
+    const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
+    return facts.length <= 20 ? [...pass(), ...pass()] : pass();
+  }
+  const HEX_SEEN_KEY = 'bitstack.hex.seen'; // letters that have had their "new letter" card
+  let hexSeen = new Set();
+  try { const a = JSON.parse(store.get(HEX_SEEN_KEY) || '[]'); if (Array.isArray(a)) for (const n of a) if (Number.isInteger(n) && n >= 10 && n <= 15) hexSeen.add(n); } catch {}
+  const saveHexSeen = () => store.set(HEX_SEEN_KEY, JSON.stringify([...hexSeen].sort((a, b) => a - b)));
+  const hexNew = (f) => f.t === 'd' && f.x >= 10 && !timedSums() && !hexSeen.has(f.x) && statOf(f.key).r + statOf(f.key).w === 0;
+  function hexFactText(key) { // one line for the progress list
+    const f = hexFact(key);
+    if (f.t === 'd') return f.x >= 10 ? `0x${HEXD[f.x]} = ${f.x} = ${nib(f.x)}` : `0x${HEXD[f.x]} = ${nib(f.x)}`;
+    if (f.t === 'z') return HEX_SIZES[f.i].short;
+    if (f.t === 'k') return `0x${f.hex} = ${fmt(f.v)}`;
+    return `0x${hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)} = ${fmt(f.x * HEX_PV[f.t])}`;
+  }
+  function hexExpand(digs) { // 0x1234 = 1 × 4096 + 2 × 256 + 3 × 16 + 4 = 4096 + 512 + 48 + 4 = 4660
+    const n = digs.length;
+    const parts = [...digs].map((d, i) => ({ x: parseInt(d, 16), pv: 16 ** (n - 1 - i) })).filter((p) => p.x);
+    const v = parseInt(digs, 16);
+    if (!parts.length) return `0x${digs} = 0`;
+    const a = parts.map((p) => (p.pv === 1 ? String(p.x) : `${p.x} × ${p.pv}`)).join(' + ');
+    const b = parts.map((p) => fmt(p.x * p.pv)).join(' + ');
+    return `0x${digs} = ${a}${parts.length > 1 ? ` = ${b}` : ''}${a === String(v) ? '' : ` = ${fmt(v)}`}`;
+  }
+  function hexCardText(c) { // the working, shown after a miss or a skip
+    const f = c.fact, sp = c.spec || {};
+    if (c.kind === 'num') return `0x${HEXD[f.x]} = ${f.x}, which is ${nibSum(f.x)}, or ${nib(f.x)} in bits`;
+    if (c.kind === 'bits') {
+      const each = [...sp.digs].map((d) => `${d} = ${nib(parseInt(d, 16))}`).join(' · ');
+      return sp.digs.length > 1 ? `One digit at a time: ${each}` : `0x${sp.digs} = ${nibSum(f.x) || '0'} = ${nib(f.x)}`;
+    }
+    if (c.kind === 'size') return HEX_SIZES[f.i].pad ? `16 bits need 4 hex digits, so zeros go in front: 0x${c.answer}` : HEX_SIZES[f.i].why;
+    if (c.kind === 'place') return `The ${HEXD[f.x]} is in the ${HEX_PV[f.t]}s place: ${f.x} × ${HEX_PV[f.t]} = ${fmt(f.x * HEX_PV[f.t])}`;
+    if (c.kind === 'tab') return hexExpand(hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4));
+    if (c.kind === 'h2d') return hexExpand(f.t === 'k' ? f.hex : sp.digs);
+    if (sp.step) { // d2h on Classic: one digit of the answer
+      const pv = HEX_PV[f.t], rem = sp.n - f.x * pv;
+      return `${f.x} × ${pv} = ${fmt(f.x * pv)} fits in ${fmt(sp.n)}${f.x < 15 ? ` (${f.x + 1} × ${pv} = ${fmt((f.x + 1) * pv)} is too big)` : ''}, so that digit is ${HEXD[f.x]}, with ${fmt(rem)} left over`;
+    }
+    const digs = c.answer;
+    if (f.t === 's') { const hi = sp.v >> 4, lo = sp.v & 15; const letters = [hi, lo].filter((x, i, a) => x >= 10 && a.indexOf(x) === i).map((x) => `${x} is ${HEXD[x]}`).join(' and '); return `${hi} × 16 = ${hi * 16} fits in ${sp.v}, with ${lo} left over${letters ? `. ${letters}` : ''}, so ${sp.v} = 0x${digs}`; }
+    return hexExpand(digs);
+  }
+  function nextHexKind(f, can) { // each pass through the bag asks every chosen type once; a fact is not asked the same way twice running
+    if (can.length === 1) return can[0];
+    if (!state.kindBag || !state.kindBag.length) state.kindBag = shuffle(HEX_KINDS.slice());
+    const not = state.powLast[f.key];
+    const i = state.kindBag.findIndex((k) => can.includes(k) && k !== not);
+    if (i >= 0) return state.kindBag.splice(i, 1)[0];
+    return pick(can.filter((k) => k !== not));
+  }
+  function hexSpec(f, kind) { // the numbers on this card, picked once so a card that comes back is the same card
+    const diff = segValue('difficulty');
+    const coin = Math.random() < 0.5;
+    const other = () => { let d; do { d = 1 + rnd(15); } while (d === f.x); return HEXD[d]; }; // a digit that is not 0 and not this fact's
+    if (kind === 'num') return { toNum: coin };
+    if (kind === 'bits') {
+      const n = pick({ rookie: [1, 1, 2], pro: [1, 2, 4], classic: [2, 4, 4] }[diff]);
+      const digs = Array.from({ length: n }, () => HEXD[1 + rnd(15)]);
+      digs[rnd(n)] = HEXD[f.x];
+      return { digs: digs.join(''), x2b: coin && !(n === 1 && f.x === 0) }; // 0 has no bits to tap
+    }
+    if (kind === 'tab') return { toDec: coin };
+    if (kind === 'size') return HEX_SIZES[f.i].pad ? { v: 1 + rnd(255) } : {};
+    if (f.t === 'k') return {};
+    if (kind === 'place' || kind === 'h2d') {
+      if (f.t === 's') return { digs: HEXD[f.x] + other() };
+      const full = kind === 'place' || Math.random() < 0.25; // h2d: mostly this place and one other, sometimes all four
+      const digs = full ? [other(), other(), other(), other()] : ['0', '0', '0', '0'];
+      if (!full) digs[pick([0, 1, 2, 3].filter((i) => i !== HEX_POS[f.t]))] = other();
+      digs[HEX_POS[f.t]] = HEXD[f.x];
+      return { digs: digs.join('') };
+    }
+    if (f.t === 's') return { v: f.x * 16 + 1 + rnd(15) }; // d2h, 2 digits
+    return { step: true, n: f.x * HEX_PV[f.t] + rnd(HEX_PV[f.t]) }; // d2h on a 16-bit value: one step of it
+  }
+  function hexAsk(f, kind, sp) { // how this card is answered: typed decimal, typed hex, or tapped bits
+    const dec = (answer, target) => ({ alpha: 'dec', answer, len: String(answer).length, target });
+    const hex = (answer, target, exact) => ({ alpha: 'hex', answer, len: answer.length, target, exact: !!exact });
+    if (kind === 'num') return sp.toNum ? dec(f.x, 3000) : hex(HEXD[f.x], 3000);
+    if (kind === 'bits') {
+      const n = sp.digs.length;
+      const need = [...sp.digs].map((d) => nib(parseInt(d, 16))).join('');
+      return sp.x2b ? { alpha: 'tap', need, answer: null, len: 0, target: 4000 + 2000 * (n - 1) } : { ...hex(sp.digs, 3000 + 2000 * (n - 1)), bits: need };
+    }
+    if (kind === 'size') { const z = HEX_SIZES[f.i]; return z.pad ? hex(hexStr(sp.v, 4), 5000, true) : typeof z.a === 'number' ? dec(z.a, 5000) : hex(z.a, 5000, z.exact); }
+    if (f.t === 'k') return kind === 'h2d' ? dec(f.v, 4000) : hex(f.hex, 4000);
+    const pv = HEX_PV[f.t], wide = f.t === 's' ? 2 : 4, slow = { s: 0, t: 1000, u: 2000 }[f.t];
+    if (kind === 'tab') return sp.toDec ? dec(f.x * pv, 4000 + slow) : hex(hexStr(f.x * pv, wide), 4000 + slow);
+    if (kind === 'place') return dec(f.x * pv, 4000 + slow);
+    if (kind === 'h2d') return dec(parseInt(sp.digs, 16), f.t === 's' ? 6000 : 4000 + 3000 * [...sp.digs].filter((d) => d !== '0').length);
+    return sp.step ? dec(f.x, 8000) : hex(hexStr(sp.v, 2), 7000);
+  }
+  function makeHexCard(item) {
+    const f = item.fact;
+    if (item.learn) return { fact: f, kind: 'learn', stage: -1, answer: null, target: 0 };
+    const chosen = hexChosen(f);
+    const can = chosen.length ? chosen : hexKindsFor(f);
+    const keep = item.kind && item.spec && can.includes(item.kind); // a card that comes back is asked the same way
+    const kind = keep ? item.kind : nextHexKind(f, can);
+    state.powLast[f.key] = kind;
+    const spec = keep ? item.spec : hexSpec(f, kind);
+    return { fact: f, kind, spec, stage: item.stage, ...hexAsk(f, kind, spec) };
+  }
+  const hexTapsRight = (c) => { const need = [...c.need].flatMap((b, i) => (b === '1' ? [i] : [])); return state.taps.size === need.length && need.every((i) => state.taps.has(i)); };
+  function hexTap(i) { // light the bits of the hex number, one box at a time
+    const c = state.card;
+    if (!state.running || state.paused || state.reveal || !c || c.alpha !== 'tap') return;
+    if (state.taps.has(i)) state.taps.delete(i); else state.taps.add(i);
+    renderHexStrip(false);
+    if (hexTapsRight(c)) rightCard();
+  }
+  // The bit boxes for a "tap the bits" card: 4 for one digit, 8 for two, and
+  // two rows of 8 for a 16-bit value. All dark until the player lights them.
+  function renderHexStrip(solved) {
+    const el = $('fcStrip');
+    const c = state.card;
+    el.innerHTML = '';
+    el.hidden = !c || c.alpha !== 'tap';
+    if (el.hidden) return;
+    const tap = !solved;
+    el.classList.toggle('tap', tap);
+    el.setAttribute('aria-hidden', String(!tap));
+    for (let r = 0; r < c.need.length; r += 8) {
+      const labels = document.createElement('div');
+      labels.className = 'strip-row strip-labels' + (c.need.length === 4 ? ' four' : '') + (r ? ' second' : '');
+      const cells = document.createElement('div');
+      cells.className = 'strip-row' + (c.need.length === 4 ? ' four' : '');
+      for (let i = r; i < Math.min(r + 8, c.need.length); i++) {
+        const want = c.need[i] === '1', lit = solved ? want : state.taps.has(i);
+        const pv = [8, 4, 2, 1][i % 4];
+        const lab = document.createElement('span');
+        lab.textContent = pv;
+        if (lit) lab.className = 'on';
+        labels.appendChild(lab);
+        const cell = document.createElement(tap ? 'button' : 'div');
+        cell.className = 'bit' + (lit ? ' on' : '') + (solved && state.taps.has(i) && !want ? ' bad' : '');
+        cell.textContent = lit ? 1 : 0;
+        if (tap) {
+          cell.type = 'button';
+          cell.tabIndex = -1;
+          cell.setAttribute('aria-label', `bit worth ${pv} of hex digit ${Math.floor(i / 4) + 1}`);
+          cell.addEventListener('click', () => hexTap(i));
+        }
+        cells.appendChild(cell);
+      }
+      el.append(labels, cells);
+    }
+  }
+  function renderHexCard(fresh) {
+    const c = state.card, f = c.fact, sp = c.spec || {};
+    const fc = $('fc');
+    fc.classList.remove('right', 'wrong', 'in');
+    fc.classList.toggle('learn', c.kind === 'learn');
+    if (fresh) { void fc.offsetWidth; fc.classList.add('in'); }
+    $('fcKind').textContent = (c.stage >= 0 ? 'Back again · ' : '') + HEX_LABEL[c.kind];
+    renderHexStrip(false);
+    const ask = $('fcAsk');
+    ask.textContent = '';
+    ask.hidden = true;
+    const q = $('fcQ');
+    q.innerHTML = '';
+    state.input = null;
+    state.blankEl = null;
+    const add = (cls, text, parent = q) => { const el = document.createElement('span'); if (cls) el.className = cls; if (text !== undefined) el.textContent = text; parent.appendChild(el); return el; };
+    const words = (text) => { ask.hidden = false; ask.append(text); };
+    const hexNum = (digs) => { const el = add('hx'); add('ox', '0x', el); el.append(digs); return el; }; // 0x in front means "this is hex"
+    const blank = (label) => { // the answer box: decimal digits, or hex digits after a 0x
+      const isHex = c.alpha === 'hex';
+      const host = isHex ? add('hx') : q;
+      if (isHex) add('ox', '0x', host);
+      const el = add('blank' + (c.len > 3 ? ' wide' : ''), undefined, host);
+      state.blankEl = el;
+      if (touchMode) { renderBlank(); return; }
+      const inp = document.createElement('input');
+      inp.inputMode = isHex ? 'text' : 'numeric';
+      inp.autocomplete = 'off';
+      inp.autocapitalize = 'characters';
+      inp.spellcheck = false;
+      inp.maxLength = isHex ? c.len : c.len + 1; // room for a comma in a big number
+      inp.placeholder = '?';
+      inp.setAttribute('aria-label', label);
+      inp.value = state.entry;
+      inp.addEventListener('input', () => {
+        inp.value = inp.value.toUpperCase().replace(isHex ? /[^0-9A-F]/g : /[^0-9]/g, '').slice(0, c.len);
+        state.entry = inp.value;
+        checkEntry(false);
+      });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); checkEntry(true); } });
+      el.appendChild(inp);
+      state.input = inp;
+    };
+    const eq = () => add('op', '=');
+    if (c.kind === 'learn') {
+      hexNum(HEXD[f.x]); eq(); add('', f.x);
+      ask.hidden = false;
+      const line = (text) => { const s = document.createElement('small'); s.textContent = text; ask.appendChild(s); };
+      ask.append(`${HEXD[f.x]} is the hex digit for ${f.x}.`);
+      line('After 9 the digits carry on: A 10, B 11, C 12, D 13, E 14, F 15.');
+      line(`In bits: ${nib(f.x)} (${nibSum(f.x)}).`);
+      line('It comes up again in a few cards.');
+      const go = document.createElement('button');
+      go.type = 'button';
+      go.className = 'btn primary learn-go';
+      go.textContent = 'Got it';
+      go.addEventListener('click', learnDone);
+      ask.appendChild(go);
+    } else if (c.kind === 'num') {
+      if (sp.toNum) { hexNum(HEXD[f.x]); eq(); blank('the number'); } else { add('', f.x); eq(); blank('the hex digit'); }
+    } else if (c.kind === 'bits') {
+      if (sp.x2b) { words(`Tap the bits for this hex number${sp.digs.length > 1 ? ', one digit at a time' : ''}.`); hexNum(sp.digs); }
+      else {
+        const b = add('binq' + (sp.digs.length > 2 ? ' long' : ''));
+        for (let i = 0; i < c.bits.length; i += 4) add('', c.bits.slice(i, i + 4), b);
+        eq(); blank('the hex value');
+      }
+    } else if (c.kind === 'tab') {
+      if (sp.toDec) { hexNum(hexStr(f.x * HEX_PV[f.t], f.t === 's' ? 2 : 4)); eq(); blank('the number'); } else { add('', fmt(f.x * HEX_PV[f.t])); eq(); blank('the hex value'); }
+    } else if (c.kind === 'h2d') { hexNum(f.t === 'k' ? f.hex : sp.digs); eq(); blank('the number'); }
+    else if (c.kind === 'd2h') {
+      if (sp.step) { words(`How many ${HEX_PV[f.t]}s fit in ${fmt(sp.n)}?`); blank('how many fit'); }
+      else { add('', fmt(f.t === 'k' ? f.v : sp.v)); eq(); blank('the hex value'); }
+    } else if (c.kind === 'place') { words(`In 0x${sp.digs}, what is the ${HEXD[f.x]} worth?`); blank('what it is worth'); }
+    else if (c.kind === 'size') { const z = HEX_SIZES[f.i]; words(z.pad ? `Write 0x${hexStr(sp.v, 1)} as a 16-bit hex value.` : z.q); blank('the answer'); }
+    const note = $('fcNote');
+    note.classList.toggle('good', !!state.noteNext);
+    note.textContent = c.kind === 'learn' ? '' : state.noteNext || (c.alpha === 'tap' ? `It lights up when every bit is right · ${touchMode ? 'OK' : 'Enter'} to check` : touchMode ? '' : 'Enter to check · Space to skip');
+    if (fresh) state.noteNext = '';
+    padLetters();
+  }
+  function padLetters() { // the A to F keys only work on a card that wants hex
+    const c = state.card;
+    for (const b of document.querySelectorAll('#keypad .key.letter')) b.disabled = !(c && c.alpha === 'hex');
+    $('keypad').classList.toggle('taponly', hx() && !!c && c.alpha === 'tap');
   }
 
   let sumToken = 0; // bumped whenever the card changes, so a late timer never swaps the wrong card
@@ -1692,15 +2118,16 @@
     state.cardNo++;
     let item;
     const due = state.retry.findIndex((r) => r.due <= state.cardNo);
-    if (pow() && state.learnQueue.length) item = state.learnQueue.shift(); // a new power is shown before anything else
+    if (alt() && state.learnQueue.length) item = state.learnQueue.shift(); // a new power is shown before anything else
     else if (due >= 0) item = state.retry.splice(due, 1)[0];
     else if (state.sumDeck.length) item = { fact: state.sumDeck.pop(), stage: -1 };
     else if (state.retry.length) item = state.retry.shift(); // nothing new left, so bring one back early
     else if (timedSums()) { state.sumDeck = newSumDeck(); item = { fact: state.sumDeck.pop(), stage: -1 }; }
     else { roundDone(); return; }
-    if (pow()) {
-      const c = makePowCard(item);
-      if (c.kind === 'learn') { powSeen.add(c.fact.n); saveSeen(); } else if (c.stage < 0) state.dealt0++;
+    if (alt()) {
+      if (hx() && !item.kind && item.stage < 0 && hexNew(item.fact)) item = { fact: item.fact, learn: true, stage: -1 }; // a letter's first time: show it before testing it
+      const c = pow() ? makePowCard(item) : makeHexCard(item);
+      if (c.kind === 'learn') { if (pow()) { powSeen.add(c.fact.n); saveSeen(); } else { hexSeen.add(c.fact.x); saveHexSeen(); } } else if (c.stage < 0) state.dealt0++;
       setCard(c);
       return;
     }
@@ -1748,11 +2175,11 @@
     document.activeElement && document.activeElement.blur();
     syncControls();
     sumsHud();
-    const unit = pow() ? 'card' : 'sum';
+    const unit = alt() ? 'card' : 'sum';
     const head = `${state.sumTotal} ${unit}${state.sumTotal === 1 ? '' : 's'} · ${state.firstRight} right first time · ${state.quickFirst} of those quick`;
     if (sumFocus) {
       const left = allFacts().filter((f) => toWorkOn(statOf(f.key))).length;
-      showOverlay('List done!', `${head}\n${left ? `${left} still on your list. Go again to keep at ${left === 1 ? 'it' : 'them'}.` : `Your list is clear. Go again plays every ${pow() ? 'power' : 'sum'}.`}`, 'Go again');
+      showOverlay('List done!', `${head}\n${left ? `${left} still on your list. Go again to keep at ${left === 1 ? 'it' : 'them'}.` : `Your list is clear. Go again plays every ${pow() ? 'power' : hx() ? 'card' : 'sum'}.`}`, 'Go again');
       return;
     }
     showOverlay('Round done!', `${head}${missedText('\nCame back for another go: ') || '\nNothing missed.'}${slowText('\nRight but slow: ')}`, 'Go again');
@@ -1765,13 +2192,14 @@
   // cards by the taps alone, add-up and 255-minus cards by tapping the numbers
   // in the sum and then typing the answer (the taps are never added up for
   // you there, so the sum stays yours). Both parts have to be right.
-  const tapOn = (c) => !pow() && settings.sumTap && settings.sumBits && !!c;
+  const tapOn = (c) => !alt() && settings.sumTap && settings.sumBits && !!c;
   const twoPart = (c) => tapOn(c) && (c.kind === 'add' || c.kind === 'minus'); // tap the numbers, then type the answer
   const needTaps = (c) => new Set((c.kind === 'take' ? PLACES.filter((p) => c.answer & p) : c.kind === 'minus' ? c.fact.off : c.kind === 'fit' ? [c.answer] : c.fact.terms).map((p) => PLACES.indexOf(p)));
   const tapsRight = (c) => { const need = needTaps(c); return state.taps.size === need.size && [...state.taps].every((i) => need.has(i)); };
   function renderStrip(solved) {
     const el = $('fcStrip');
     if (pow()) { el.hidden = true; el.innerHTML = ''; return; } // Bit Power cards have no row of bits
+    if (hx()) { renderHexStrip(solved); return; }
     el.hidden = !settings.sumBits;
     el.innerHTML = '';
     const c = state.card;
@@ -1854,6 +2282,7 @@
   }
   function renderCard(fresh) {
     if (pow()) { renderPowCard(fresh); return; }
+    if (hx()) { renderHexCard(fresh); return; }
     const c = state.card;
     const f = c.fact;
     const fc = $('fc');
@@ -1954,6 +2383,22 @@
       else if (force || state.entry.length >= maxLen(c)) missCard('Not quite.');
       return;
     }
+    if (hx()) {
+      if (c.kind === 'learn') { if (force) learnDone(); return; }
+      if (c.alpha === 'tap') { // tapped bits: right as soon as they match, wrong only when checked
+        if (hexTapsRight(c)) rightCard(); else if (force && state.taps.size) missCard('Not quite.');
+        return;
+      }
+      if (state.entry === '') return;
+      const full = force || state.entry.length >= c.len;
+      if (c.alpha === 'hex') { // zeros in front only matter on the cards that ask for them
+        const same = c.exact ? state.entry === c.answer : parseInt(state.entry, 16) === parseInt(c.answer, 16);
+        if (same && full) rightCard(); else if (full) missCard('Not quite.');
+        return;
+      }
+      if (Number(state.entry) === c.answer) rightCard(); else if (full) missCard('Not quite.');
+      return;
+    }
     if (c.kind === 'gap') {
       if (state.entry === '') { if (force && state.taps.size) missCard('Not quite.'); return; } // checking boxes that do not add up is a miss
       const v = Number(state.entry);
@@ -1982,10 +2427,10 @@
   function sumsKey(k) {
     if (state.reveal) return;
     if (k === 'ok') { checkEntry(true); return; }
-    if (state.card && state.card.kind === 'learn') return;
+    if (state.card && (state.card.kind === 'learn' || state.card.alpha === 'tap')) return;
     untap();
     if (k === 'del') state.entry = state.entry.slice(0, -1);
-    else if (/^[0-9]$/.test(k) && state.entry.length < maxLen(state.card)) state.entry += k;
+    else if ((state.card && state.card.alpha === 'hex' ? /^[0-9A-F]$/ : /^[0-9]$/).test(k) && state.entry.length < maxLen(state.card)) state.entry += k;
     else return;
     renderBlank();
     checkEntry(false);
@@ -2018,6 +2463,7 @@
     sumsHud();
     later(hold ? 1100 : 260);
   }
+  const shown = (c) => (typeof c.answer === 'number' && alt() ? fmt(c.answer) : c.answer); // big numbers get their comma
   function missCard(msg) { // a wrong answer, or a skip (no msg): show the answer, then bring it back later
     const c = state.card;
     state.reveal = true;
@@ -2027,14 +2473,14 @@
     state.missed.add(c.fact.key);
     again(c, RETRY_GAP, 0);
     if (c.kind === 'gap') renderCard(false);
-    else if (state.input) { state.input.maxLength = 6; state.input.value = pow() ? fmt(c.answer) : c.answer; state.input.disabled = true; }
-    else { state.blankEl.textContent = pow() ? fmt(c.answer) : c.answer; state.blankEl.classList.remove('empty'); }
+    else if (state.input) { state.input.maxLength = 6; state.input.value = shown(c); state.input.disabled = true; }
+    else if (state.blankEl) { state.blankEl.textContent = shown(c); state.blankEl.classList.remove('empty'); }
     $('fc').classList.add('wrong');
     renderStrip(true);
     $('fcNote').classList.remove('good');
     $('fcNote').textContent = `${msg || 'Skipped.'} ${cardText(c)} · it will come back`;
     sumsHud();
-    later(pow() && !timedSums() ? 3200 : 1900); // Bit Power's working takes a moment longer to read
+    later(alt() && !timedSums() ? (hx() ? 4200 : 3200) : 1900); // Bit Power's working takes a moment longer to read
   }
   function skipCard() {
     if (!state.running || state.paused || state.reveal || !state.card) return;
@@ -2049,7 +2495,7 @@
     if (mine > best && !sumFocus) { best = mine; store.set(bestKey(), best); } // a streak on a short practice list is not a best
     $('best').textContent = best;
     const back = state.retry.length ? ` · ${state.retry.length} coming back` : '';
-    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${pow() ? state.dealt0 || 0 : Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
+    $('fillText').textContent = timedSums() ? `${state.correct || 0} correct${back}` : `${alt() ? state.dealt0 || 0 : Math.min(state.cardNo || 0, state.sumTotal - state.sumDeck.length)} of ${state.sumTotal}${back}`;
     $('boardWrap').classList.toggle('danger', state.running && timedSums() && state.timeLeft <= 10);
   }
   $('fc').addEventListener('mousedown', (e) => { if (state.input && e.target !== state.input) { e.preventDefault(); state.input.focus(); } });
@@ -2060,8 +2506,8 @@
   let progTab = 'missed', progAll = false, progSet = '';
   function renderProgress() {
     const all = allFacts();
-    const setId = (pow() ? 'powers.' : '') + (keySet() ? 'key' : segValue('difficulty'));
-    const name = keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')];
+    const setId = (pow() ? 'powers.' : hx() ? 'hex.' : '') + (keySet() ? 'key' : segValue('difficulty'));
+    const name = keySet() ? (hx() ? 'Key numbers' : 'Key sums') : DIFF_NAMES[segValue('difficulty')];
     if (setId !== progSet) { progSet = setId; progAll = false; }
     const stats = all.map((f) => ({ key: f.key, st: statOf(f.key) }));
     const known = stats.filter((x) => isKnown(x.st)).length;
@@ -2102,12 +2548,12 @@
     $('progMore').hidden = rows.length <= 5;
     $('progMore').textContent = progAll ? 'Show fewer' : `Show all ${rows.length}`;
     $('progPractise').hidden = !work;
-    const unit = pow() ? 'power' : 'sum';
+    const unit = pow() ? 'power' : hx() ? 'card' : 'sum';
     $('progPractise').textContent = work === 1 ? `Practise this 1 ${unit}` : `Practise these ${work} ${unit}s`;
     $('progNote').textContent = `Known means right and quick. Missed and slow ${unit}s are dealt first next time.`;
     $('progNote').hidden = !seen;
     $('progTabs').setAttribute('aria-label', `Which ${unit}s to list`);
-    $('progReset').hidden = !Object.keys(curStats()).length && !(pow() && powSeen.size);
+    $('progReset').hidden = !Object.keys(curStats()).length && !(pow() && powSeen.size) && !(hx() && hexSeen.size);
   }
   for (const b of document.querySelectorAll('#progTabs .btn')) b.addEventListener('click', () => { progTab = b.dataset.tab; progAll = false; renderProgress(); });
   $('progMore').addEventListener('click', () => { progAll = !progAll; renderProgress(); });
@@ -2115,7 +2561,7 @@
   $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
     const btn = $('progReset');
     if (!resetArmed) {
-      btn.textContent = `Tap again to clear all ${pow() ? 'Bit Power' : 'Bit Gym'} progress`;
+      btn.textContent = `Tap again to clear all ${pow() ? 'Bit Power' : hx() ? 'Bit Gym hex' : 'Bit Gym binary'} progress`;
       resetArmed = setTimeout(() => { resetArmed = 0; btn.textContent = 'Reset progress'; }, 4000);
       return;
     }
@@ -2123,6 +2569,7 @@
     resetArmed = 0;
     btn.textContent = 'Reset progress';
     if (pow()) { powStats = {}; store.set(POW_STATS_KEY, '{}'); powSeen = new Set(); saveSeen(); }
+    else if (hx()) { hexStats = {}; store.set(HEX_STATS_KEY, '{}'); hexSeen = new Set(); saveHexSeen(); }
     else { sumStats = {}; store.set(SUM_STATS_KEY, '{}'); }
     renderProgress();
   });
@@ -2196,8 +2643,19 @@
     $('sumsCard').hidden = !s;
     $('progCard').hidden = !s;
     const key = s && keySet();
-    $('sumSetCard').hidden = !gym();
-    $('sumSetNote').textContent = key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
+    const h = hx();
+    $('sumBaseCard').hidden = !gymMode();
+    $('sumBaseNote').textContent = h ? 'Hex digits, their bits, and what each place is worth (1, 16, 256, 4096).' : 'Sums of the 8 place values, 128 down to 1.';
+    $('sumSetCard').hidden = !gymMode();
+    $('sumSetLabel').textContent = h ? 'Which cards' : 'Which sums';
+    $('sumSetAll').textContent = h ? 'All cards' : 'All sums';
+    $('sumSetKey').textContent = h ? 'Key numbers' : 'Key sums';
+    $('hexKindsRow').hidden = !h;
+    $('hexGuideBtn').hidden = !h;
+    $('hexKindsRow').classList.toggle('disabled', key);
+    $('hexKindsNote').textContent = key ? 'Key numbers are always asked as hex to and from decimal.' : segValue('difficulty') === 'rookie' ? 'Tap to include or leave out. Rookie only has Letters and Hex and bits cards. The rest start on Pro.' : 'Tap to include or leave out.';
+    for (const b of document.querySelectorAll('#hexKinds .chip')) { b.setAttribute('aria-pressed', String(settings.hexKinds.includes(b.dataset.kind))); b.disabled = key; }
+    $('sumSetNote').textContent = h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
     $('diffCard').classList.toggle('disabled', key);
     for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
     $('powKindsRow').hidden = !pow();
@@ -2215,7 +2673,7 @@
     for (const b of document.querySelectorAll('#sumKinds .chip')) { b.setAttribute('aria-pressed', String(settings.sumKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('chkBits').checked = settings.sumBits;
     for (const id of ['mixTypesRow', 'balanceRow']) $(id).hidden = s;
-    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
+    if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = pow() ? POW_NOTES[segValue('difficulty')] : h ? (key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
     if (s) renderProgress();
@@ -2248,6 +2706,15 @@
     const on = settings.sumKinds.includes(k);
     if (on && settings.sumKinds.length === 1) return; // keep at least one
     settings.sumKinds = SUM_KINDS.filter((x) => (x === k ? !on : settings.sumKinds.includes(x)));
+    state.kindBag = [];
+    applySettingsUI();
+    saveSettings();
+  });
+  for (const b of document.querySelectorAll('#hexKinds .chip')) b.addEventListener('click', () => {
+    const k = b.dataset.kind;
+    const on = settings.hexKinds.includes(k);
+    if (on && settings.hexKinds.length === 1) return; // keep at least one
+    settings.hexKinds = HEX_KINDS.filter((x) => (x === k ? !on : settings.hexKinds.includes(x)));
     state.kindBag = [];
     applySettingsUI();
     saveSettings();
@@ -2314,11 +2781,12 @@
   }
   function setGameTag() {
     const s = sums();
-    $('gameTag').innerHTML = `<b>${MODE_NAMES[segValue('mode')]}</b> · ${s && keySet() ? 'Key sums' : DIFF_NAMES[segValue('difficulty')]} · ${s ? (sumFocus ? 'Practice list' : timedSums() ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
+    $('gameTag').innerHTML = `<b>${modeName()}</b> · ${s && keySet() ? (hx() ? 'Key numbers' : 'Key sums') : DIFF_NAMES[segValue('difficulty')]} · ${s ? (sumFocus ? 'Practice list' : timedSums() ? 'Timed' : 'Practice') : MIX_NAMES[segValue('rowMix')]}`;
   }
   function showMenu() {
     sumFocus = false;
     $('powGuide').hidden = true;
+    $('hexGuide').hidden = true;
     sumToken++;
     state.running = false;
     state.paused = false;
@@ -2343,32 +2811,40 @@
   // Bit Power is started on this device, and from the menu any time after.
   // Not timed, and it touches no scores or progress.
   const POW_INTRO_KEY = 'bitstack.powers.intro';
-  let pgPage = 0, pgThenPlay = false;
-  function showPowGuide(thenPlay) {
+  const HEX_INTRO_KEY = 'bitstack.hex.intro'; // "How hex works" does the same for the hex side of Bit Gym
+  const GUIDES = { pow: { el: 'powGuide', pre: 'pg', seen: POW_INTRO_KEY }, hex: { el: 'hexGuide', pre: 'hg', seen: HEX_INTRO_KEY } };
+  let pgWhich = 'pow', pgPage = 0, pgThenPlay = false;
+  function showGuide(which, thenPlay) {
+    pgWhich = which;
     pgThenPlay = thenPlay;
     pgPage = 0;
     const diff = segValue('difficulty');
     $('pgMore').textContent = diff === 'rookie' ? 'On Rookie, these are all the powers.' : `Bigger powers, up to 2${sup(POW_MAX[diff])}, come later, two at a time. Each one is shown on a "New power" card before it is tested.`;
+    $('hgMore').textContent = diff === 'rookie' ? 'Rookie sticks to single digits and 2-digit hex. The 16s start on Pro, and the 256s and 4096s on Classic.' : diff === 'pro' ? 'Pro uses the 16s place. The 256s and 4096s places start on Classic.' : 'Classic uses all four places.';
     $('menu').hidden = true;
-    $('powGuide').hidden = false;
-    renderPowGuide();
+    $(GUIDES[which].el).hidden = false;
+    renderGuide();
     window.scrollTo(0, 0);
   }
-  function renderPowGuide() {
-    for (const el of document.querySelectorAll('.pg-page')) el.hidden = Number(el.dataset.page) !== pgPage;
-    $('pgStep').textContent = `${pgPage + 1} of 3`;
-    $('pgBack').textContent = pgPage ? 'Back' : pgThenPlay ? 'Skip' : 'Close';
-    $('pgNext').textContent = pgPage < 2 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
+  function renderGuide() {
+    const g = GUIDES[pgWhich];
+    for (const el of $(g.el).querySelectorAll('.pg-page')) el.hidden = Number(el.dataset.page) !== pgPage;
+    $(g.pre + 'Step').textContent = `${pgPage + 1} of 3`;
+    $(g.pre + 'Back').textContent = pgPage ? 'Back' : pgThenPlay ? 'Skip' : 'Close';
+    $(g.pre + 'Next').textContent = pgPage < 2 ? 'Next' : pgThenPlay ? 'Start' : 'Done';
   }
-  function closePowGuide(play) {
-    store.set(POW_INTRO_KEY, '1');
-    $('powGuide').hidden = true;
+  function closeGuide(play) {
+    store.set(GUIDES[pgWhich].seen, '1');
+    $(GUIDES[pgWhich].el).hidden = true;
     if (play) showGame(); else { $('menu').hidden = false; window.scrollTo(0, 0); }
   }
-  $('pgBack').addEventListener('click', () => { if (pgPage) { pgPage--; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
-  $('pgNext').addEventListener('click', () => { if (pgPage < 2) { pgPage++; renderPowGuide(); window.scrollTo(0, 0); } else closePowGuide(pgThenPlay); });
-  $('powGuideBtn').addEventListener('click', () => showPowGuide(false));
-  const play = () => { if (pow() && !store.get(POW_INTRO_KEY)) showPowGuide(true); else showGame(); };
+  for (const pre of ['pg', 'hg']) {
+    $(pre + 'Back').addEventListener('click', () => { if (pgPage) { pgPage--; renderGuide(); window.scrollTo(0, 0); } else closeGuide(pgThenPlay); });
+    $(pre + 'Next').addEventListener('click', () => { if (pgPage < 2) { pgPage++; renderGuide(); window.scrollTo(0, 0); } else closeGuide(pgThenPlay); });
+  }
+  $('powGuideBtn').addEventListener('click', () => showGuide('pow', false));
+  $('hexGuideBtn').addEventListener('click', () => showGuide('hex', false));
+  const play = () => { const g = pow() ? 'pow' : hx() ? 'hex' : ''; if (g && !sumFocus && !store.get(GUIDES[g].seen)) showGuide(g, true); else showGame(); };
   $('btnPlay').addEventListener('click', () => { sumFocus = false; play(); });
   $('progPractise').addEventListener('click', () => { sumFocus = true; play(); });
   for (const id of ['hdrMenu', 'btnMenu', 'ovMenu']) $(id).addEventListener('click', leaveGame);
@@ -2381,6 +2857,19 @@
   function howTips() {
     const m = segValue('mode');
     const diff = segValue('difficulty');
+    if (hx()) {
+      const key = keySet();
+      const on = (k) => !key && settings.hexKinds.includes(k);
+      const tips = [timedSums() ? '<b>Timed:</b> answer as many as you can in 90 seconds.' : '<b>Practice:</b> no timer. Each letter A to F gets a "new letter" card the first time it comes up.'];
+      tips.push('<b>0x</b> in front of a number just means it is hex. Type letters in capitals or small, it does not matter.');
+      if (key) tips.push('<b>Key numbers</b> are the 17 worth knowing by heart: A to F, and landmarks like 0x7F = 127 and 0xFF = 255.');
+      if (on('bits')) tips.push(`<b>Hex and bits:</b> every hex digit is 4 bits (8 4 2 1). ${kb('Click', 'Tap')} the boxes to light the bits, one digit at a time. No box is lit for you.`);
+      if (diff !== 'rookie' && !key && (on('tab') || on('h2d') || on('d2h') || on('place'))) tips.push(diff === 'classic' ? '<b>Places:</b> from the right they are worth 1, 16, 256 and 4096, so 0x1234 = 4096 + 512 + 48 + 4 = 4660.' : '<b>Places:</b> the left digit counts 16s and the right digit counts 1s, so 0xC8 = 12 × 16 + 8 = 200.');
+      if (diff === 'classic' && on('d2h')) tips.push('<b>Decimal to hex</b> goes one step at a time: how many 4096s fit, then how many 256s, then how many 16s.');
+      if (diff !== 'rookie' && on('size')) tips.push('<b>Sizes:</b> 8 bits is 2 hex digits and 16 bits is 4. Zeros go in front to fill the space, so 255 as 16 bits is 0x00FF.');
+      tips.push('A miss shows the working, and the card comes back a few cards later. <b>Your progress</b> on the menu lists the ones you missed or were slow on.', 'New to hex? Open <b>How hex works</b> on the menu.');
+      return tips;
+    }
     if (m === 'sums') {
       const key = keySet();
       const kinds = key ? ['add'] : settings.sumKinds;
@@ -2430,7 +2919,7 @@
   }
   function showHow() {
     const m = segValue('mode');
-    $('howSub').textContent = MODE_NAMES[m];
+    $('howSub').textContent = modeName();
     $('howList').innerHTML = howTips().map((t) => `<li>${t}</li>`).join('');
     const d = $('howDialog');
     if (d.showModal) d.showModal(); else d.setAttribute('open', '');
@@ -2461,15 +2950,18 @@
   document.addEventListener('keydown', (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey || !inGame()) return;
     const k = e.key;
-    if (touchMode && (/^[0-9]$/.test(k) || (!sums() && gameAlpha() === 'hex' && /^[a-fA-F]$/.test(k)) || k === 'Backspace' || (sums() && k === 'Enter'))) { // hardware keyboard on a tablet
+    if (touchMode && (/^[0-9]$/.test(k) || (!sums() && gameAlpha() === 'hex' && /^[a-fA-F]$/.test(k)) || (hx() && /^[a-fA-F]$/.test(k)) || k === 'Backspace' || (sums() && k === 'Enter'))) { // hardware keyboard on a tablet
       const t = e.target;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       pressKey(k === 'Backspace' ? 'del' : k === 'Enter' ? 'ok' : k.toUpperCase());
-    } else if (pow() && k === 'Enter' && state.running && !state.paused && state.card && state.card.kind === 'learn') {
+    } else if (alt() && k === 'Enter' && state.running && !state.paused && state.card && state.card.kind === 'learn') {
       e.preventDefault();
       learnDone();
-    } else if (sums() && /^[0-9]$/.test(k) && state.running && !state.paused && state.input && e.target !== state.input) {
+    } else if (hx() && k === 'Enter' && state.running && !state.paused && state.card && state.card.alpha === 'tap') {
+      e.preventDefault();
+      checkEntry(true);
+    } else if (sums() && (/^[0-9]$/.test(k) || (hx() && /^[a-fA-F]$/.test(k))) && state.running && !state.paused && state.input && e.target !== state.input) {
       state.input.focus({ preventScroll: true }); // typing after clicking a setting still lands in the answer box
     } else if (k === 'h' || k === 'H') {
       e.preventDefault();
