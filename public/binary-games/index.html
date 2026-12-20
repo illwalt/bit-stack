@@ -406,6 +406,12 @@
   .fc-note { min-height: 1.5em; color: var(--muted); font-size: 13px; }
   .fc.wrong .fc-note { color: var(--red); }
   .fc-note.good { color: var(--accent); }
+  /* the answer and its working after a miss: stays until Next */
+  .fc-note.fb, .fc.wrong .fc-note.fb { display: flex; flex-direction: column; align-items: center; gap: 6px; max-width: 360px; font: 400 15px/1.45 var(--sans); color: var(--text); }
+  .fb .fb-head { color: var(--red); font-weight: 600; }
+  .fb .fb-ans { font: 500 17px/1.3 var(--mono); }
+  .fb small { color: var(--muted); font-size: 12px; }
+  .fb .fb-next { margin-top: 8px; min-width: 150px; min-height: 44px; }
   .prog-bar { margin-top: 10px; }
   .prog-list { display: grid; gap: 4px; margin-top: 10px; }
   .prog-row {
@@ -1963,38 +1969,47 @@
   const hex1 = (k) => hexGroups('1' + '0'.repeat(k));
   const hexFs = (k) => hexGroups('F'.repeat(k));
   const p16Text = (key) => { const k = Number(key.slice(1)); return k <= P16_EXACT ? `16${sup(k)} = ${fmt(16 ** k)}` : `16${sup(k)} = 2${sup(4 * k)}`; };
+  // The working shown after a miss, one short step per line.
   function p16Steps(k) { // how to get 16^k from powers you already know
-    if (k === 0) return '16⁰ = 1: no 16s multiplied together leaves 1, the 1s place in hex';
-    if (k === 1) return '16¹ = 16, the 16s place in hex';
-    if (k === 2) return '16² = 16 × 16 = 256';
-    if (k === 3) return '16³ = 16 × 16 × 16 = 256 × 16 = 4096';
-    if (k === 4) return '16⁴ = 16² × 16² = 256 × 256 = 65,536';
-    return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(4 * k)}`;
+    if (k === 0) return '16⁰ = 1.\nThere are no 16s yet, so you are still at 1.';
+    if (k === 1) return '16¹ = 16.\nThat is just one 16.';
+    if (k === 2) return '16² = 16 × 16 = 256.';
+    if (k === 3) return '16³ = 16 × 16 × 16.\nThat is 256 × 16 = 4096.';
+    return '16⁴ = 16² × 16².\nThat is 256 × 256 = 65,536.';
   }
-  function p16CardText(c) { // the working, shown after a miss or a skip
+  function p16CardText(c) {
     const k = c.fact.n, v = c.fact.v, sp = c.spec || {};
     const exact = k <= P16_EXACT;
-    if (c.kind === 'two') return `16 is 2⁴, so 16${sup(k)} is 2 to the 4 × ${k}: 2${sup(4 * k)}${exact ? ` = ${fmt(v)}` : ''}`;
+    const zeros = (n) => `${n} ${n === 1 ? 'zero' : 'zeros'}`;
+    if (c.kind === 'two') {
+      if (k === 0) return '16⁰ has no 16s in it, so no 2s either.\nThat is 2⁰ = 1.';
+      if (k === 1) return 'Each 16 is four 2s.\n16¹ is one 16, so four 2s.\nThat is 2⁴ = 16.';
+      return `Each 16 is four 2s.\n16${sup(k)} is ${['', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'][k]} 16s, so ${k} × 4 = ${4 * k} twos.\nThat is 2${sup(4 * k)}${exact ? ` = ${fmt(v)}` : ''}.`;
+    }
     if (c.kind === 'hexl') {
-      if (sp.as === 'pos') return `Each hex place is worth 16 times the one to its right, starting from 1, so the ${ordinal(k + 1)} is 16${sup(k)} = ${fmt(v)}`;
-      if (sp.as === 'v') return `${hex1(k)} is a 1 followed by ${k} ${k === 1 ? 'zero' : 'zeros'}, so it is 16${sup(k)} = ${fmt(v)}`;
-      if (sp.as === 'p16') return `${hex1(k)} is a 1 followed by ${k} zeros, so it is 16${sup(k)}`;
-      return `${hex1(k)} is a 1 followed by ${k} zeros. Each hex digit is 4 bits, so it is 2 to the 4 × ${k}: 2${sup(4 * k)}`;
+      if (sp.as === 'pos') return `From the right, hex places are worth ${[0, 1, 2, 3, 4].slice(0, Math.max(k + 1, 3)).map((i) => fmt(16 ** i)).join(', ')}.\nThe ${ordinal(k + 1)} one is ${fmt(v)}, which is 16${sup(k)}.`;
+      const lead = `${hex1(k)} is a 1 followed by ${zeros(k)}.`;
+      if (sp.as === 'v') return `${lead}\nCount the zeros: ${k}. So it is 16${sup(k)} = ${fmt(v)}.`;
+      if (sp.as === 'p16') return `${lead}\nCount the zeros: ${k}. So it is 16${sup(k)}.`;
+      return `${lead}\nEach zero is 4 bits: ${k} × 4 = ${4 * k}.\nThat is 2${sup(4 * k)}.`;
     }
     if (c.kind === 'max') {
-      const type = P16_TYPE[k] ? `, the biggest ${P16_TYPE[k]} in C` : '';
-      if (sp.bits) return `${hexFs(k)} is ${k} hex digits, and each one is 4 bits: ${k} × 4 = ${4 * k} bits${k === 8 ? '. It is 4,294,967,295, the biggest uint32_t in C' : ''}`;
-      return `16${sup(k)} − 1 = ${fmt(v)} − 1 = ${fmt(v - 1)}, which is ${hexFs(k)}${type}`;
+      if (sp.bits) return `${hexFs(k)} is ${k} hex digits.\nEach digit is 4 bits: ${k} × 4 = ${4 * k} bits.${k === 8 ? '\nIt is 4,294,967,295, the biggest uint32_t in C.' : ''}`;
+      return `16${sup(k)} is ${fmt(v)}, so one less is ${fmt(v - 1)}.\nIn hex that is ${hexFs(k)}: ${k === 1 ? 'one F' : `${k} Fs`}.${P16_TYPE[k] ? `\nIt is the biggest ${P16_TYPE[k]} in C.` : ''}`;
     }
-    if (c.kind === 'mul') return sp.div ? `${fmt(v * 16)} ÷ 16 = 16${sup(k + 1)} ÷ 16 = 16${sup(k)} = ${fmt(v)}` : `16 × ${fmt(v / 16)} = 16 × 16${sup(k - 1)} = 16${sup(k)} = ${fmt(v)}`;
-    if (c.kind === 'shift') return k === 0
-      ? '1 << 0 shifts nothing, so it is still 1: 0x1'
-      : sp.rev ? `${hex1(k)} has ${k} hex ${k === 1 ? 'zero' : 'zeros'}, and each one is 4 bits: ${k} × 4 = ${4 * k}, so it is 1 << ${4 * k}`
-        : `Every 4 places shifted adds one zero in hex. ${4 * k} ÷ 4 = ${k}, so 1 << ${4 * k} = ${hex1(k)} (16${sup(k)})`;
+    if (c.kind === 'mul') return sp.div
+      ? `${fmt(v * 16)} is 16${sup(k + 1)}.\nDividing by 16 goes one power down: 16${sup(k)} = ${fmt(v)}.`
+      : `${fmt(v / 16)} is 16${sup(k - 1)}.\nTimes 16 goes one power up: 16${sup(k)} = ${fmt(v)}.`;
+    if (c.kind === 'shift') {
+      if (k === 0) return sp.rev ? '0x1 is just 1, with no zeros.\nSo nothing is shifted: 1 << 0.' : '1 << 0 shifts nothing, so it is still 1.\nIn hex: 0x1.';
+      return sp.rev
+        ? `${hex1(k)} has ${zeros(k)} after the 1.\nEach zero is 4 places: ${k} × 4 = ${4 * k}.\nSo it is 1 << ${4 * k}.`
+        : `Every 4 places shifted adds one zero in hex.\n${4 * k} ÷ 4 = ${k}, so ${zeros(k)}: ${hex1(k)}.\nThat is 16${sup(k)}.`;
+    }
     if (c.kind === 'rule') return sp.op === 'x'
-      ? `${fmt(16 ** sp.a)} × ${fmt(16 ** sp.b)} = 16${sup(sp.a)} × 16${sup(sp.b)} = 16${sup(sp.a)}⁺${sup(sp.b)} = 16${sup(k)}`
-      : `${fmt(16 ** sp.a)} ÷ ${fmt(16 ** sp.b)} = 16${sup(sp.a)} ÷ 16${sup(sp.b)} = 16${sup(sp.a)}⁻${sup(sp.b)} = 16${sup(k)}`;
-    return p16Steps(k) + (exact && P16_ANCHOR[k] ? ` · ${P16_ANCHOR[k]}` : '');
+      ? `${fmt(16 ** sp.a)} is 16${sup(sp.a)} and ${fmt(16 ** sp.b)} is 16${sup(sp.b)}.\nTo multiply, add the small numbers: ${sp.a} + ${sp.b} = ${k}.\nSo it is 16${sup(k)}.`
+      : `${fmt(16 ** sp.a)} is 16${sup(sp.a)} and ${fmt(16 ** sp.b)} is 16${sup(sp.b)}.\nTo divide, take the small numbers away: ${sp.a} − ${sp.b} = ${k}.\nSo it is 16${sup(k)}.`;
+    return p16Steps(k) + (P16_ANCHOR[k] ? `\n${P16_ANCHOR[k]}.` : '');
   }
   function p16KindsFor(k) { // the chosen card types that make sense for 16^k at this difficulty
     const diff = segValue('difficulty'), exact = k <= P16_EXACT;
@@ -2385,7 +2400,7 @@
   let sumToken = 0; // bumped whenever the card changes, so a late timer never swaps the wrong card
   function startSums() {
     sumToken++;
-    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, retry: [], cardNo: 0, cardMs: 0, firstRight: 0, quickFirst: 0, missed: new Set(), slow: new Map(), kindBag: [], noteNext: '', learnQueue: [], powLast: {}, dealt0: 0 });
+    Object.assign(state, { rows: [], running: true, paused: false, correct: 0, wrong: 0, streak: 0, bestStreak: 0, timeLeft: RUSH_SECONDS, card: null, reveal: false, input: null, pendingNext: false, waitNext: false, retry: [], cardNo: 0, cardMs: 0, firstRight: 0, quickFirst: 0, missed: new Set(), slow: new Map(), kindBag: [], noteNext: '', learnQueue: [], powLast: {}, dealt0: 0 });
     state.sumDeck = newSumDeck();
     if (sumFocus) {
       const list = state.sumDeck.filter((f, i, a) => toWorkOn(statOf(f.key)) && (!hx() || a.findIndex((g) => g.key === f.key) === i)); // hex decks can hold a fact twice: once is enough here
@@ -2454,6 +2469,8 @@
     state.card = c;
     state.entry = '';
     state.reveal = false;
+    state.waitNext = false;
+    $('fcNote').classList.remove('fb');
     state.cardMs = 0;
     state.taps = new Set();
     state.wrongTap = -1;
@@ -2724,6 +2741,7 @@
     else if (force || (!building && state.entry.length >= 3)) missCard('Not quite.');
   }
   function sumsKey(k) {
+    if (state.waitNext) { if (k === 'ok') nextNow(); return; }
     if (state.reveal) return;
     if (k === 'ok') { checkEntry(true); return; }
     if (state.card && (state.card.kind === 'learn' || state.card.alpha === 'tap')) return;
@@ -2776,12 +2794,37 @@
     else if (state.blankEl) { state.blankEl.textContent = shown(c); state.blankEl.classList.remove('empty'); }
     $('fc').classList.add('wrong');
     renderStrip(true);
-    $('fcNote').classList.remove('good');
-    $('fcNote').textContent = `${msg || 'Skipped.'} ${cardText(c)} · it will come back`;
+    showAnswer(c, msg);
     sumsHud();
-    later(alt() && !timedSums() ? (hx() || p16() ? 4200 : 3200) : 1900); // Bit Power's working takes a moment longer to read
+  }
+  // After a miss or a skip nothing moves on by itself: the answer and its
+  // working stay up until Next (or Enter, Space, OK), and a Timed round's
+  // clock waits too, so there is always time to read them.
+  function showAnswer(c, msg) {
+    state.waitNext = true;
+    const note = $('fcNote');
+    note.classList.remove('good');
+    note.classList.add('fb');
+    note.textContent = '';
+    const add = (tag, cls, text) => { const el = document.createElement(tag); if (cls) el.className = cls; el.textContent = text; note.appendChild(el); return el; };
+    add('b', 'fb-head', msg || 'Skipped.');
+    const plain = c.kind !== 'gap' && c.alpha !== 'tap' && c.answer !== null && c.answer !== undefined;
+    if (plain) add('span', 'fb-ans', `The answer is ${c.alpha === 'hex' || (p16() && c.kind === 'shift' && !c.spec.rev) ? '0x' : ''}${shown(c)}`);
+    for (const line of String(cardText(c)).split('\n')) add('span', 'fb-line', line);
+    add('small', '', 'This card will come back in a few cards.');
+    const go = add('button', 'btn primary fb-next', 'Next');
+    go.type = 'button';
+    go.addEventListener('click', nextNow);
+    state.waitFresh = true; // the key press that showed this answer must not also dismiss it
+    setTimeout(() => { state.waitFresh = false; }, 0);
+  }
+  function nextNow() {
+    if (!state.waitNext || state.waitFresh || !state.running || state.paused) return;
+    state.waitNext = false;
+    nextCard();
   }
   function skipCard() {
+    if (state.waitNext) { nextNow(); return; } // Skip, or Space, is also Next while an answer is showing
     if (!state.running || state.paused || state.reveal || !state.card) return;
     if (state.card.kind === 'learn') { learnDone(); return; }
     missCard('');
@@ -2881,7 +2924,7 @@
     last = now;
     if (sums()) {
       if (state.running && !state.paused && !state.reveal) state.cardMs += dt * 1000; // how long this card has been up
-      if (state.running && !state.paused && timedSums()) {
+      if (state.running && !state.paused && timedSums() && !state.waitNext) { // the clock waits while an answer is being read
         state.timeLeft -= dt;
         if (state.timeLeft <= 0) { state.timeLeft = 0; gameOver(); }
         else if (state.timeLeft <= 10) sumsHud();
@@ -3305,6 +3348,9 @@
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return;
       e.preventDefault();
       pressKey(k === 'Backspace' ? 'del' : k === 'Enter' ? 'ok' : k.toUpperCase());
+    } else if (sums() && k === 'Enter' && state.waitNext && state.running && !state.paused) {
+      e.preventDefault();
+      nextNow();
     } else if (alt() && k === 'Enter' && state.running && !state.paused && state.card && state.card.kind === 'learn') {
       e.preventDefault();
       learnDone();
