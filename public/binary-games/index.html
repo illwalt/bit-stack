@@ -1765,6 +1765,11 @@
     return powSteps(n) + (POW_ANCHOR[n] && n !== 10 ? ` · ${POW_ANCHOR[n]}` : '');
   }
   const powKindList = () => (p16() ? settings.pow16Kinds : settings.powKinds);
+  // Some card types only exist from a harder difficulty. They are greyed out below it, and never swapped for another type.
+  const powKindFrom = (k) => (k === 'rule' ? 'classic' : p16() && k === 'shift' ? 'pro' : 'rookie');
+  const powKindOpen = (k) => ['rookie', 'pro', 'classic'].indexOf(segValue('difficulty')) >= ['rookie', 'pro', 'classic'].indexOf(powKindFrom(k));
+  const powDealable = (n) => powKindsFor(n).length > 0; // a power no lit card type can ask is left out of the round
+  const powDeckIds = () => (timedSums() ? powIds() : powActive()).filter(powDealable);
   function powKindsFor(n) { // the chosen card types that make sense for 2^n at this difficulty
     if (p16()) return p16KindsFor(n);
     const M = powMax();
@@ -1807,8 +1812,7 @@
     return { fact: f, kind, spec, stage: item.stage, answer, target };
   }
   function newPowDeck() { // two passes over the powers in play; in each, the ones that need work are dealt first
-    const ns = timedSums() ? powIds() : powActive();
-    const facts = ns.map(powFact);
+    const facts = powDeckIds().map(powFact);
     const pass = () => [...shuffle(facts.filter((f) => !toWorkOn(statOf(f.key)))), ...shuffle(facts.filter((f) => toWorkOn(statOf(f.key))))];
     let deck = pass(); // cards are taken from the end
     for (let i = 1; i < (p16() ? 4 : 2); i++) { // the few powers of 16 go round four times
@@ -1820,8 +1824,8 @@
   }
   function maybeUnlock() { // Practice on Pro and Classic: two new powers once the ones in play are all answered right
     if (!pow() || !state.running || timedSums() || sumFocus || state.learnQueue.length) return;
-    const locked = powLocked();
-    if (!locked.length || !powActive().every((n) => learned(statOf(powFact(n).key)))) return;
+    const locked = powLocked().filter(powDealable);
+    if (!locked.length || !powActive().filter(powDealable).every((n) => learned(statOf(powFact(n).key)))) return;
     for (const n of locked.slice(0, p16() ? 1 : 2)) state.learnQueue.push({ fact: powFact(n), learn: true, stage: -1 });
   }
   function learnDone() { // the "new power" card has been read: test it a few cards from now, and again later
@@ -1832,7 +1836,7 @@
     state.sumTotal += hx() ? 1 : 2; // a new letter's card took a place in the deck; a new power's did not
     // Near the end of a round, older powers go in between, so the new one is still tested a few cards later and not straight away.
     const fresh = new Set([c.fact.n, ...state.learnQueue.map((x) => x.fact.n)]);
-    const pool = hx() ? hexDeckFacts().filter((f) => f.key !== c.fact.key && !hexNew(f)) : powActive().filter((m) => !fresh.has(m)).map(powFact);
+    const pool = hx() ? hexDeckFacts().filter((f) => f.key !== c.fact.key && !hexNew(f)) : powActive().filter((m) => !fresh.has(m) && powDealable(m)).map(powFact);
     const fill = shuffle(pool).slice(0, Math.max(0, 8 - state.sumDeck.length));
     state.sumDeck.unshift(...fill);
     state.sumTotal += fill.length;
@@ -3004,7 +3008,8 @@
     for (const id of ['hexTableRow', 'hexMaxRow']) { $(id).hidden = !h; $(id).classList.toggle('disabled', !tabLit); for (const b of $(id).querySelectorAll('.btn')) b.disabled = !tabLit; }
     $('hexTableNote').textContent = !tabLit ? 'Light Times tables above to use this.' : segValue('hexTable') === 'all' ? (segValue('difficulty') === 'classic' ? 'All mixes the 16, 256 and 4096 times tables. Pick one to practise it by itself.' : `All is just the 16 times table on ${DIFF_NAMES[segValue('difficulty')]}. Pick 256 or 4096 to practise those here too.`) : `Times tables cards are only the ${segValue('hexTable')} times table.`;
     if (tabLit && hexDrill()) $('hexTableNote').textContent += ' Best scores are not saved while one table or a lower limit is picked.';
-    const empty = h && !key && !hexDeckFacts().length; // every lit type starts on a harder difficulty
+    const powEmpty = pow() && !powIds().some(powDealable);
+    const empty = (h && !key && !hexDeckFacts().length) || powEmpty; // every lit type starts on a harder difficulty
     $('btnPlay').disabled = empty;
     for (const b of document.querySelectorAll('#hexKinds .chip')) { b.setAttribute('aria-pressed', String(settings.hexKinds.includes(b.dataset.kind))); b.disabled = key; }
     $('sumSetNote').textContent = az ? 'Only the six letters: A = 10, B = 11, C = 12, D = 13, E = 14, F = 15. Asked both ways, over and over, until they stick.' : h ? (key ? 'The 17 worth knowing by heart: the letters A to F, plus 0x0F, 10, 1F, 20, 3F, 40, 7F, 80, C0, F0 and FF.' : 'Every card for the difficulty you pick below.') : key ? 'The 13 totals worth knowing by heart: 192, 224, 240, 248, 252, 254 and 255 from the left, and 3, 7, 15, 31, 63 and 127 from the right.' : 'Every combination for the difficulty you pick below.';
@@ -3015,13 +3020,20 @@
     $('powBaseNote').textContent = x ? 'Only powers of 16: 1, 16, 256, 4096 and up. These are what the places in a hex number are worth.' : 'Only powers of 2: 1, 2, 4, 8 and up. These are what the bits in a binary number are worth.';
     $('powKindsRow').hidden = !pow() || x;
     $('pow16KindsRow').hidden = !x;
-    for (const b of document.querySelectorAll('#pow16Kinds .chip')) b.setAttribute('aria-pressed', String(settings.pow16Kinds.includes(b.dataset.kind)));
-    $('pow16KindsNote').textContent = { rookie: 'Tap to include or leave out. Shift link cards start on Pro, and Power rules cards on Classic.', pro: 'Tap to include or leave out. Power rules cards only come up on Classic.', classic: 'Tap to include or leave out. Cards are shared evenly between the types you pick.' }[segValue('difficulty')];
+    const inPlay = !$('gameScreen').hidden ? ' A change starts a new round.' : '';
+    for (const [sel, labels, lit] of [['#pow16Kinds', P16_LABEL, settings.pow16Kinds], ['#powKinds', POW_LABEL, settings.powKinds]]) {
+      for (const b of document.querySelectorAll(`${sel} .chip`)) {
+        const k = b.dataset.kind, open = !pow() || powKindOpen(k);
+        b.setAttribute('aria-pressed', String(lit.includes(k) && open));
+        b.disabled = !open; // greyed out: this type does not exist at this difficulty
+        b.textContent = labels[k] + (open ? '' : powKindFrom(k) === 'pro' ? ' · from Pro' : ' · Classic only');
+      }
+    }
+    $('pow16KindsNote').textContent = `Only the lit types are dealt.${{ rookie: ' Shift link starts on Pro, and Power rules on Classic.', pro: ' Power rules cards are Classic only.', classic: '' }[segValue('difficulty')]}${inPlay}`;
     $('powGuideBtn').hidden = !pow();
     $('powGuideBtn').textContent = x ? 'How powers of 16 work' : 'How powers work';
     $('guidesRow').hidden = pow(); // no place values on Bit Power cards
-    for (const b of document.querySelectorAll('#powKinds .chip')) b.setAttribute('aria-pressed', String(settings.powKinds.includes(b.dataset.kind)));
-    $('powKindsNote').textContent = segValue('difficulty') === 'classic' ? 'Tap to include or leave out. Cards are shared evenly between the types you pick.' : 'Tap to include or leave out. Power rules cards only come up on Classic.';
+    $('powKindsNote').textContent = `Only the lit types are dealt.${segValue('difficulty') === 'classic' ? '' : ' Power rules cards are Classic only.'}${inPlay}`;
     $('blanksRow').classList.toggle('disabled', key || !settings.sumKinds.includes('gap'));
     for (const b of document.querySelectorAll('#blanksRow .btn')) b.disabled = key || !settings.sumKinds.includes('gap');
     $('chkTap').checked = settings.sumTap;
@@ -3035,7 +3047,10 @@
     if (s) { for (const id of ['speedRow', 'accelRow', 'manualRow', 'rushNote']) $(id).hidden = true; $('diffNote').textContent = p16() ? P16_NOTES[segValue('difficulty')] : pow() ? POW_NOTES[segValue('difficulty')] : h ? (az ? 'A to F is the same six letters at every difficulty.' : key ? 'Key numbers are the same 17 cards at every difficulty.' : HEX_NOTES[segValue('difficulty')]) : key ? 'Key sums are the same 13 sums at every difficulty.' : SUM_NOTES[segValue('difficulty')]; }
     $('sumPlayNote').textContent = segValue('sumPlay') === 'timed' ? 'Answer as many as you can in 90 seconds. Best = most correct.' : 'No timer. Take your time. Best = longest streak of right answers.';
     $('menuBestLabel').textContent = s && segValue('sumPlay') === 'practice' ? 'Best streak' : 'Best';
-    if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters, Hex and bits or Times tables in More settings.';
+    if (powEmpty) {
+      const shut = powKindList().filter((k) => !powKindOpen(k)).map((k) => `${(p16() ? P16_LABEL : POW_LABEL)[k]} ${powKindFrom(k) === 'pro' ? 'starts on Pro' : 'is Classic only'}`);
+      $('diffNote').textContent = `Nothing to deal: ${shut.join(', and ')}. Pick a harder difficulty, or light another card type in More settings.`;
+    } else if (empty) $('diffNote').textContent = 'Nothing to deal: the card types you have lit start on Pro. Pick Pro or Classic, or light Letters, Hex and bits or Times tables in More settings.';
     $('diffNote').classList.toggle('warn', !!empty);
     if (s) renderProgress();
   }
@@ -3090,23 +3105,22 @@
     saveSettings();
     if (playing) startSums(); // the change applies at once, with a fresh round of only the lit types
   });
-  for (const b of document.querySelectorAll('#powKinds .chip')) b.addEventListener('click', () => {
+  for (const [sel, key, all] of [['#powKinds', 'powKinds', POW_KINDS], ['#pow16Kinds', 'pow16Kinds', P16_KINDS]]) for (const b of document.querySelectorAll(`${sel} .chip`)) b.addEventListener('click', () => {
     const k = b.dataset.kind;
-    const on = settings.powKinds.includes(k);
-    if (on && settings.powKinds.length === 1) return; // keep at least one
-    settings.powKinds = POW_KINDS.filter((x) => (x === k ? !on : settings.powKinds.includes(x)));
+    const on = settings[key].includes(k);
+    if (on && settings[key].length === 1) return; // keep at least one
+    const was = settings[key];
+    settings[key] = all.filter((x) => (x === k ? !on : settings[key].includes(x)));
+    const playing = inGame() && pow() && state.running;
+    if (playing && !powIds().some(powDealable)) { // in a game, a change that would leave no cards is not made
+      settings[key] = was;
+      $(key + 'Note').textContent = `Not switched off: that would leave no cards on ${DIFF_NAMES[segValue('difficulty')]}.`;
+      return;
+    }
     state.kindBag = [];
     applySettingsUI();
     saveSettings();
-  });
-  for (const b of document.querySelectorAll('#pow16Kinds .chip')) b.addEventListener('click', () => {
-    const k = b.dataset.kind;
-    const on = settings.pow16Kinds.includes(k);
-    if (on && settings.pow16Kinds.length === 1) return; // keep at least one
-    settings.pow16Kinds = P16_KINDS.filter((x) => (x === k ? !on : settings.pow16Kinds.includes(x)));
-    state.kindBag = [];
-    applySettingsUI();
-    saveSettings();
+    if (playing) startSums(); // the change applies at once, with a fresh round of only the lit types
   });
   const redrawCard = () => { // a switch that changes how the card on screen is answered
     applySettingsUI();
