@@ -22,7 +22,7 @@
 <link rel="icon" href="/binary-games/icon-192.png" type="image/png" sizes="192x192">
 <link rel="apple-touch-icon" href="/binary-games/apple-touch-icon.png">
 <link rel="manifest" href="/binary-games/manifest.webmanifest">
-<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Byte Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back. Power Up is a flashcard mode for the powers of two from 2^0 = 1 to 2^16 = 65,536: power to number, number to power, the link to binary bit positions, the biggest number n bits can hold, halving and doubling, and power rules, with new powers introduced two at a time and missed ones brought back.">
+<meta name="claude:search" content="Binary conversion games in one page. A start menu lets players pick how to play (the Bit Stack stacking game, Bit Rush: 90 seconds to answer as many as possible, or Bit Drop: numbers fall and must be solved before they land, with 3 lives), what to convert (binary, decimal and hex in all six directions, or a mix of any of them) and a Rookie, Pro or Classic difficulty. In Bit Stack, rows of 8 bits stack up from the bottom of a dark board and players type the answer (decimal or hex, with an A to F number pad on phones) or flip bits to match a target before the stack fills. More settings toggle the 128-to-1 place values, the mixed balance and how often rows arrive. Best scores are kept for every combination. Bit Gym is a maths flashcard mode for the sums behind the conversions: adding place values (128 + 64 = ?), fill-the-gap, take-away and biggest-that-fits cards, each shown with its row of 8 bits, in Practice or a 90-second Timed round, with missed and slow sums tracked and brought back. Bit Power is a flashcard mode for the powers of two from 2^0 = 1 to 2^16 = 65,536: power to number, number to power, the link to binary bit positions, the biggest number n bits can hold, halving and doubling, and power rules, with new powers introduced two at a time and missed ones brought back.">
 <style>
   :root {
     --bg: #eeeeee;
@@ -430,13 +430,13 @@
   .no-guides .strip-labels { display: none; }
   .card.disabled .seg { opacity: .4; pointer-events: none; }
   .fc-ask { max-width: 340px; font: 400 15px/1.4 var(--sans); color: var(--text); }
-  /* Power Up: 2 with a raised power, or a raised box to type the power in */
+  /* Bit Power: 2 with a raised power, or a raised box to type the power in */
   .fc-q .pw { display: inline-flex; align-items: flex-start; }
   .fc-q .pw sup { font-size: .58em; line-height: 1; margin-left: .04em; vertical-align: baseline; }
   .fc-q .pw .blank.exp { font-size: max(.6em, 22px); min-width: 2.4ch; height: 1.45em; margin: -.2em 0 0 .12em; }
   .fc-q .word { font: 400 max(.45em, 15px)/1.3 var(--sans); color: var(--muted); letter-spacing: 0; }
   .blank.wide { min-width: 5.8ch; }
-  /* Power Up: "How powers work" pages */
+  /* Bit Power: "How powers work" pages */
   .guide-open { width: 100%; min-height: 44px; }
   .pg p { margin: 0 0 10px; }
   .pg p:last-child { margin-bottom: 0; }
@@ -475,10 +475,10 @@
       <h3 id="modeLabel">How to play</h3>
       <div class="choices" role="group" aria-labelledby="modeLabel" data-setting="mode">
         <button type="button" class="choice" data-value="stack"><b>Bit Stack</b><small>Rows stack up from the bottom. Solve them before the stack reaches the top.</small></button>
-        <button type="button" class="choice" data-value="rush"><b>Byte Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
+        <button type="button" class="choice" data-value="rush"><b>Bit Rush</b><small>90 seconds. Answer as many as you can. The numbers grow as you level up.</small></button>
         <button type="button" class="choice" data-value="drop"><b>Bit Drop</b><small>Numbers fall from the top. Convert them before they land. 3 lives.</small></button>
         <button type="button" class="choice" data-value="sums"><b>Bit Gym</b><small>Maths flashcards: add up place values, like 128 + 64 = ?. Every combination comes up.</small></button>
-        <button type="button" class="choice" data-value="powers"><b>Power Up</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
+        <button type="button" class="choice" data-value="powers"><b>Bit Power</b><small>Powers of two flashcards, 2⁰ to 2¹⁶: 2¹⁰ = ? and 1024 = 2^?. New powers are added a few at a time.</small></button>
       </div>
     </div>
 
@@ -616,7 +616,7 @@
           <label for="chkManual">Manual mode<small>Rows only arrive <span class="kb-only">on <kbd>Space</kbd> / Next row</span><span class="touch-only">when you tap + Row</span></small></label>
           <input type="checkbox" class="switch" id="chkManual">
         </div>
-        <p class="rush-note" id="rushNote" hidden>Byte Rush always lasts 90 seconds, so the speed settings are only for Bit Stack.</p>
+        <p class="rush-note" id="rushNote" hidden>Bit Rush always lasts 90 seconds, so the speed settings are only for Bit Stack.</p>
       </div>
     </details>
 
@@ -750,12 +750,12 @@
         <li>Every 8 rows cleared you level up. <b>Rookie</b> keeps numbers up to 15. <b>Pro</b> starts small and grows to 255 by level 5. <b>Classic</b> uses 1–255 from the first row.</li>
         <li><b>Hex rows:</b> each hex digit is worth 16 or 1. In binary ↔ hex the row splits into two halves of 4 bits (8 4 2 1), and each half is one hex digit.<span class="touch-only"> The number pad gets A to F keys.</span></li>
         <li><b>Mixed</b> rows are dealt like a shuffled deck: out of every 8 rows, 4 are type-the-answer and 4 are flip-the-bits. <b>Mixed balance</b> shifts that either way, and <b>Types in Mixed</b> chooses which conversions are in the deck. When hex and binary rows are mixed, each cell shows its own small place value, and the answer box says DEC or HEX.</li>
-        <li><b>Byte Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
+        <li><b>Bit Rush:</b> one question at a time for 90 seconds. Answer as many as you can. <span class="kb-only"><kbd>Space</kbd> or Skip</span><span class="touch-only">Skip on the number pad</span> moves on without points.</li>
         <li><b>Bit Drop:</b> numbers fall from the top. Solve each one before it lands. Each one that lands costs a life, and you have 3. <b>Time to fall</b> in the settings sets how fast they fall.</li>
 <li><b>Bit Gym:</b> flashcards for the maths behind the conversions, using the place values 128, 64, 32 … 1. <b>Add them up</b> (128 + 32 = ?) is binary to decimal. <b>Take it away</b> (166 − 128 = ?) and <b>Biggest that fits</b> (the biggest place value that fits in 100) are the two steps of decimal to binary. <b>Fill the gap</b> hides one, some or all of the numbers in a sum (set how many with <b>Blanks on fill-the-gap</b> in More settings). Type the missing numbers in any order. On Classic, a card with every number hidden shows only the total, so you also work out how many numbers it takes. Every card has a row of 8 bits, and no box is lit until you light it: you find the right bits from memory. It lights up in full once you answer. <span class="kb-only">Click</span><span class="touch-only">Tap</span> every number in a fill-the-gap sum (the missing one included), the one box for the biggest that fits, or the boxes that add up to what is left on a take-away card. On add-up and 255-minus cards you tap the boxes for the numbers in the sum (or the ones taken away from 255), then type the answer yourself: both parts have to be right. A wrong box counts as a miss.</li>
         <li>Bit Gym levels: Rookie uses 2 numbers per card, Pro 2 or 3, Classic 2 to 5 plus <b>255 minus</b> cards (255 − 16 − 2 = ?) for numbers with nearly every bit on. <b>Key sums</b> is a short set of the 13 totals worth knowing by heart. Every sum comes up once before any repeats.</li>
         <li>Bit Gym tracking: a sum you miss or skip shows the answer, comes back a few cards later, and once more after you get it right. A sum counts as <b>known</b> when you get it right quickly: about 3 seconds for two numbers, a second more for each extra number, on fill-the-gap cards a second more for each blank, and on add-up and 255-minus cards a second more when you tap the boxes as well. Open <b>Your progress</b> on the menu to see the ones you missed or were slow on. Those are dealt first next time, and <b>Practise these</b> starts a round of only those.</li>
-        <li><b>Power Up:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas. The first time you start Power Up, a short <b>How powers work</b> guide explains what the small raised number means. Open it again from the menu any time.</li>
+        <li><b>Bit Power:</b> flashcards for the powers of two, 2⁰ = 1 up to 2¹⁶ = 65,536. Each power is asked several ways: <b>power to number</b> (2¹⁰ = ?), <b>number to power</b> (1024 = 2^?), the <b>binary link</b> (a 1 followed by 10 zeros, or the 11th bit from the right: bits count from 0), the <b>biggest number in n bits</b> (2⁸ − 1 = 255), <b>halve and double</b> (half of 2¹¹ = ?) and, on Classic, <b>power rules</b> (8 × 32 = 2^?). Rookie covers 2⁰ to 2⁸, Pro up to 2¹² and Classic up to 2¹⁶. In Practice, Pro and Classic start with 2⁰ to 2⁸ and add two new powers at a time once you get the ones in play right twice in a row: each new power is shown once, then tested a few cards later. Nothing is shown before you answer. A miss shows the working (2¹² = 1024 × 4 = 4096) and the card comes back, like in Bit Gym. Big answers can be typed with or without commas. The first time you start Bit Power, a short <b>How powers work</b> guide explains what the small raised number means. Open it again from the menu any time.</li>
         <li>Bit Stack: empty the board for a bonus. If a row arrives when the board is full, the game ends.</li>
         <li class="kb-only"><kbd>H</kbd> show/hide place values · <kbd>Space</kbd> next row · <kbd>P</kbd> pause</li>
         <li class="touch-only"><b>+ Row</b> on the number pad brings the next row now · <b>Pause</b> and <b>Menu</b> are at the top.</li>
@@ -784,8 +784,8 @@
   };
   const MIX_NAMES = { mixed: 'Mixed', b2d: 'Binary → decimal', d2b: 'Decimal → binary', h2d: 'Hex → decimal', d2h: 'Decimal → hex', b2h: 'Binary → hex', h2b: 'Hex → binary' };
   const SHORT_NAMES = { b2d: 'Bin→Dec', d2b: 'Dec→Bin', h2d: 'Hex→Dec', d2h: 'Dec→Hex', b2h: 'Bin→Hex', h2b: 'Hex→Bin' };
-  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Byte Rush', drop: 'Bit Drop', sums: 'Bit Gym', powers: 'Power Up' };
-  // Bit Gym and Power Up are both flashcard games and share one engine; sums() is true for either.
+  const MODE_NAMES = { stack: 'Bit Stack', rush: 'Bit Rush', drop: 'Bit Drop', sums: 'Bit Gym', powers: 'Bit Power' };
+  // Bit Gym and Bit Power are both flashcard games and share one engine; sums() is true for either.
   const gym = () => segValue('mode') === 'sums';
   const pow = () => segValue('mode') === 'powers';
   const sums = () => gym() || pow();
@@ -1393,7 +1393,7 @@
     const nums = (/^255(-\d+){1,2}$/.test(k) ? k.slice(4).split('-') : /^\d+(\+\d+)+$/.test(k) ? k.split('+') : []).map(Number);
     return nums.length > 0 && nums.every((n, i) => PLACES.includes(n) && (i === 0 || n < nums[i - 1]));
   };
-  const POW_STATS_KEY = 'bitstack.powers.stats'; // Power Up keeps its own, one entry per power: p0 ... p16
+  const POW_STATS_KEY = 'bitstack.powers.stats'; // Bit Power keeps its own, one entry per power: p0 ... p16
   const POW_SEEN_KEY = 'bitstack.powers.seen';   // powers past 2^8 that have had their "new power" card
   function loadStats(storeKey, valid) {
     const out = {};
@@ -1437,7 +1437,7 @@
   const missedText = (lead) => listText(lead, [...(state.missed || [])]);
   const slowText = (lead) => listText(lead, [...(state.slow || new Map()).keys()].filter((k) => !state.missed.has(k)), (k) => ` (${(state.slow.get(k) / 1000).toFixed(1)} s)`);
 
-  // ---------- Power Up ----------
+  // ---------- Bit Power ----------
   // Flashcards for the powers of two, 2^0 = 1 up to 2^16 = 65,536, on the same
   // engine as Bit Gym. One fact per power (key p<n>), asked several ways
   // (settings.powKinds), so it is recalled from every direction:
@@ -1663,7 +1663,7 @@
     }
     setGameTag();
     state.sumTotal = state.sumDeck.length;
-    maybeUnlock(); // Power Up: new powers can be due before the first card
+    maybeUnlock(); // Bit Power: new powers can be due before the first card
     $('overlay').hidden = true;
     best = loadBest();
     syncControls();
@@ -1756,7 +1756,7 @@
   const tapsRight = (c) => { const need = needTaps(c); return state.taps.size === need.size && [...state.taps].every((i) => need.has(i)); };
   function renderStrip(solved) {
     const el = $('fcStrip');
-    if (pow()) { el.hidden = true; el.innerHTML = ''; return; } // Power Up cards have no row of bits
+    if (pow()) { el.hidden = true; el.innerHTML = ''; return; } // Bit Power cards have no row of bits
     el.hidden = !settings.sumBits;
     el.innerHTML = '';
     const c = state.card;
@@ -2019,7 +2019,7 @@
     $('fcNote').classList.remove('good');
     $('fcNote').textContent = `${msg || 'Skipped.'} ${cardText(c)} · it will come back`;
     sumsHud();
-    later(pow() && !timedSums() ? 3200 : 1900); // Power Up's working takes a moment longer to read
+    later(pow() && !timedSums() ? 3200 : 1900); // Bit Power's working takes a moment longer to read
   }
   function skipCard() {
     if (!state.running || state.paused || state.reveal || !state.card) return;
@@ -2100,7 +2100,7 @@
   $('progReset').addEventListener('click', () => { // two taps, so progress is not wiped by accident
     const btn = $('progReset');
     if (!resetArmed) {
-      btn.textContent = `Tap again to clear all ${pow() ? 'Power Up' : 'Bit Gym'} progress`;
+      btn.textContent = `Tap again to clear all ${pow() ? 'Bit Power' : 'Bit Gym'} progress`;
       resetArmed = setTimeout(() => { resetArmed = 0; btn.textContent = 'Reset progress'; }, 4000);
       return;
     }
@@ -2184,7 +2184,7 @@
     for (const id of ['kindsRow', 'blanksRow', 'bitsRow', 'tapRow']) $(id).hidden = !gym();
     $('powKindsRow').hidden = !pow();
     $('powGuideBtn').hidden = !pow();
-    $('guidesRow').hidden = pow(); // no place values on Power Up cards
+    $('guidesRow').hidden = pow(); // no place values on Bit Power cards
     for (const b of document.querySelectorAll('#powKinds .chip')) b.setAttribute('aria-pressed', String(settings.powKinds.includes(b.dataset.kind)));
     $('powKindsNote').textContent = segValue('difficulty') === 'classic' ? 'Tap to include or leave out. Cards are shared evenly between the types you pick.' : 'Tap to include or leave out. Power rules cards only come up on Classic.';
     $('blanksRow').classList.toggle('disabled', key || !settings.sumKinds.includes('gap'));
@@ -2313,7 +2313,7 @@
   }
   window.addEventListener('popstate', () => { pushedGame = false; if (inGame()) showMenu(); });
   // "How powers work": three short pages, shown by itself the first time
-  // Power Up is started on this device, and from the menu any time after.
+  // Bit Power is started on this device, and from the menu any time after.
   // Not timed, and it touches no scores or progress.
   const POW_INTRO_KEY = 'bitstack.powers.intro';
   let pgPage = 0, pgThenPlay = false;
